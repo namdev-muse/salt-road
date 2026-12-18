@@ -1,4 +1,4 @@
-// The Salt Road v0.1.0 — headless render check: menu over the live
+// The Salt Road v0.2.0 — headless render check: menu over the live
 // erg, denial names itself, the solver line walks Route 1 to a Rank S
 // win through public keyboard inputs, sealed chips answer by name,
 // pause/settings/how screens, size-sweep screenshots, no console
@@ -24,8 +24,8 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Salt Road',
     (await page.locator('#screen-menu h1').innerText()).includes('Salt Road'));
-  check('hook reports v0.1.0', await page.evaluate(() => window.__saltroad.version) === '0.1.0');
-  check('three route cards', await page.locator('.level-card').count() === 3);
+  check('hook reports v0.2.0', await page.evaluate(() => window.__saltroad.version) === '0.2.0');
+  check('six route cards', await page.locator('.level-card').count() === 6);
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
   await page.waitForTimeout(700);
   await game.shot(path.join(SHOTS, 'menu-1280x720.png'));
@@ -47,6 +47,9 @@ try {
   check('edge denial names itself',
     (await page.locator('#toast-text').innerText()).includes('erg ends'));
   check('denial spent no step', (await state()).steps === 0);
+  await page.waitForTimeout(350);
+  check('toast visibly shown (M1 defect)', await page.evaluate(() =>
+    getComputedStyle(document.querySelector('#toast')).opacity === '1'));
   await jsClick('#chip-storm');
   check('sealed storm chip answers by name',
     (await page.locator('#toast-text').innerText()).includes('Sandstorm'));
@@ -69,6 +72,21 @@ try {
   check('pause opens', await page.locator('#screen-pause.open').count() === 1);
   await jsClick('#btn-resume');
   await game.shot(path.join(SHOTS, 'route2-1280x720.png'));
+
+  // Route 4 (M2): solver line across the Dune Sea wins at par.
+  await game.goto('?level=4&unlock=1');
+  check('deep link starts route 4', (await state()).level === 4);
+  await walk('EESSEESEENNENNNEEESS');
+  check('route 4 won at par', (await state()).status === 'won' && (await state()).steps === 20);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('route 4 complete rank S', (await page.locator('#complete-rank').innerText()) === 'S');
+  await game.shot(path.join(SHOTS, 'route4-1280x720.png'));
+
+  // Route 6 (M2 spike) renders for the scorecard.
+  await game.goto('?level=6&unlock=1');
+  check('deep link starts route 6', (await state()).level === 6 && (await state()).towns === 4);
+  await walk('NEENEEE');
+  await game.shot(path.join(SHOTS, 'route6-1280x720.png'));
 
   // Size sweep.
   for (const [w, h, name] of [[2560, 1080, 'gameplay-2560x1080.png'], [1080, 2340, 'gameplay-1080x2340.png']]) {

@@ -1,4 +1,4 @@
-// The Salt Road v0.1.0 — smoke tests for the pure sim: step costs,
+// The Salt Road v0.2.0 — smoke tests for the pure sim: step costs,
 // named free denials, oasis refill, delivery + win, sealed depth
 // systems (load / trade / storm) defined and unit-tested, and
 // solver-certified pars for every route.
@@ -18,8 +18,8 @@ const walk = (level, dirs, opts) => {
   return s;
 };
 
-check('version 0.1.0', VERSION === '0.1.0');
-check('three routes at M1', LEVELS.length === 3);
+check('version 0.2.0', VERSION === '0.2.0');
+check('six routes at M2', LEVELS.length === 6);
 for (const l of LEVELS) {
   const s = solve(l);
   check(`route ${l.id} solver par certifies`, s && s.par === l.par, s && s.par);
