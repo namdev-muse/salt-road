@@ -1,4 +1,4 @@
-// The Salt Road v0.2.0 — 3D desert caravan route puzzle.
+// The Salt Road v0.3.0 — 3D desert caravan route puzzle.
 // Step the camel train across the erg: water is the budget, dunes
 // drink double, oases refill, every town must receive its salt
 // before the caravanserai. Pure sim lives in physics.js.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, W, H, LEVELS, levelById, cellKind, createState, move,
   rankFor, scoreFor, faresFor, key,
-} from './physics.js?v=0.2.0'; // cache-bust: Pages/CDN must not serve a stale sim
+} from './physics.js?v=0.3.0'; // cache-bust: Pages/CDN must not serve a stale sim
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -33,19 +33,18 @@ renderer.domElement.addEventListener('webglcontextrestored', () => { paused = fa
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xe8a56b, 26, 70);
-function setSky() { // sunset gradient: indigo zenith to saffron horizon
+function setSky(stops) { // district gradient: zenith to horizon
   const c = document.createElement('canvas'); c.width = 4; c.height = 256;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#2e2456'); grad.addColorStop(0.42, '#7a3a5e');
-  grad.addColorStop(0.68, '#d96f3c'); grad.addColorStop(0.85, '#f2a95c');
-  grad.addColorStop(1, '#f7c873');
+  const at = [0, 0.42, 0.68, 0.85, 1];
+  stops.forEach((col, i) => grad.addColorStop(at[i], col));
   g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  if (scene.background) scene.background.dispose();
   scene.background = tex;
 }
-setSky();
 const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.1, 160);
 const CAM_PLAY = new THREE.Vector3(0, 10.2, 13.2);
 const camScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 2.2 : 1); // portrait: whole erg fits, never cropped
@@ -93,18 +92,30 @@ const speckle = (g, s, n, cols, rMax = 2.2) => {
   }
   g.globalAlpha = 1;
 };
-const sandTex = makeTexture(256, (g, s) => {
-  g.fillStyle = '#e0a05c'; g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 26; i++) { // wind ripples
-    g.strokeStyle = i % 2 ? 'rgba(180,110,55,.5)' : 'rgba(247,196,120,.55)';
-    g.lineWidth = 2 + trnd() * 3; g.beginPath();
-    const y = trnd() * s;
-    g.moveTo(0, y);
-    g.bezierCurveTo(s * .3, y + 8 - trnd() * 16, s * .7, y + 8 - trnd() * 16, s, y);
-    g.stroke();
-  }
-  speckle(g, s, 900, ['#c9853f', '#f2bc78', '#a96a30']);
-}, [10, 7]);
+function sandTexture(base, rippleDark, rippleLight, speckles) {
+  return makeTexture(256, (g, s) => {
+    g.fillStyle = base; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 26; i++) { // wind ripples
+      g.strokeStyle = i % 2 ? rippleDark : rippleLight;
+      g.lineWidth = 2 + trnd() * 3; g.beginPath();
+      const y = trnd() * s;
+      g.moveTo(0, y);
+      g.bezierCurveTo(s * .3, y + 8 - trnd() * 16, s * .7, y + 8 - trnd() * 16, s, y);
+      g.stroke();
+    }
+    speckle(g, s, 900, speckles);
+  }, [10, 7]);
+}
+// One sand per district: sunset erg, red hamada gravel, white salt pan.
+const SAND_TEX = {
+  'The Shallow Erg': sandTexture('#e0a05c', 'rgba(180,110,55,.5)', 'rgba(247,196,120,.55)',
+    ['#c9853f', '#f2bc78', '#a96a30']),
+  'The Red Hamada': sandTexture('#c97e52', 'rgba(156,82,48,.45)', 'rgba(240,176,120,.5)',
+    ['#a85e38', '#e09a66', '#8a4c2e']),
+  'The White Pan': sandTexture('#efe0c0', 'rgba(196,170,128,.5)', 'rgba(255,250,236,.65)',
+    ['#dcc498', '#fdf6e0', '#c8ae7e']),
+};
+const sandTex = SAND_TEX['The Shallow Erg'];
 const rockTex = makeTexture(256, (g, s) => {
   g.fillStyle = '#8a5a48'; g.fillRect(0, 0, s, s);
   for (let i = 0; i < 9; i++) { // strata
@@ -140,6 +151,7 @@ const M = {
   camelDark: new THREE.MeshStandardMaterial({ color: 0xa87c44, roughness: .95 }),
   rug: new THREE.MeshStandardMaterial({ map: rugTex, roughness: .95 }),
   salt: new THREE.MeshStandardMaterial({ color: 0xfdf6e0, roughness: .6 }),
+  saltAlt: new THREE.MeshStandardMaterial({ color: 0xf3e4c2, roughness: .85 }),
   brass: new THREE.MeshStandardMaterial({ color: 0xd9a83c, roughness: .35, metalness: .7 }),
   lamp: new THREE.MeshStandardMaterial({ color: 0xffc96a, emissive: 0xff9a2e, emissiveIntensity: 1.6 }),
   mesa: new THREE.MeshStandardMaterial({ color: 0x9a5a52, roughness: 1, flatShading: true }),
@@ -152,6 +164,57 @@ function box(w, h, d, mat, x = 0, y = 0, z = 0) {
 const cellToWorld = (x, y) => new THREE.Vector3(x - (W - 1) / 2, 0, y - (H - 1) / 2);
 let dressSeed = 13579;
 const dress = () => { dressSeed = (dressSeed * 1103515245 + 12345) % 2147483648; return dressSeed / 2147483648; };
+
+// ---------- district themes (M3) ----------
+// Each district re-lights the whole erg: sky, fog, sun, sand, rock.
+// The Shallow Erg is sunset; the Red Hamada is deeper dusk over red
+// gravel; the White Pan is pale dawn over salt crust.
+const THEMES = {
+  'The Shallow Erg': {
+    sky: ['#2e2456', '#7a3a5e', '#d96f3c', '#f2a95c', '#f7c873'],
+    fog: 0xe8a56b, hemiSky: 0xf2c48d, hemiGround: 0x6e3a4a, hemiInt: 1.05,
+    sun: 0xffc98a, sunInt: 2.4, sunPos: [-14, 10, 6],
+    disc: 0xffd9a0, discPos: [-17, 3.4, -34], discScale: 1,
+    dune: 0xf7c078, sandAlt: 0xfdf3e2, mesa: 0x9a5a52, rock: 0xffffff,
+    water: 0x2a8aa8, plaster: 0xffffff,
+  },
+  'The Red Hamada': {
+    sky: ['#1e1a3e', '#4a2448', '#8a3444', '#c65a3a', '#e88a4e'],
+    fog: 0xd08a62, hemiSky: 0xf0b088, hemiGround: 0x5e3040, hemiInt: 1.0,
+    sun: 0xffa868, sunInt: 2.2, sunPos: [-16, 7, 4],
+    disc: 0xffb478, discPos: [-19, 2.2, -34], discScale: 1.35,
+    dune: 0xf0b078, sandAlt: 0xf5d8b0, mesa: 0x8a463c, rock: 0xe0a078,
+    water: 0x1e7a8a, plaster: 0xf0d0b0,
+  },
+  'The White Pan': {
+    sky: ['#243a5e', '#3e6a8a', '#8ab8b0', '#e8c898', '#f7e0b0'],
+    fog: 0xe8d8b0, hemiSky: 0xf7e8c8, hemiGround: 0x7a8a8a, hemiInt: 1.15,
+    sun: 0xfff0c8, sunInt: 2.5, sunPos: [14, 12, 6],
+    disc: 0xfff2cc, discPos: [18, 4.5, -34], discScale: 0.85,
+    dune: 0xfffaf0, sandAlt: 0xfdf6e2, mesa: 0xa88a7a, rock: 0xc8b8a8,
+    water: 0x2a9ab8, plaster: 0xffffff,
+  },
+};
+let currentDistrict = null;
+function applyTheme(district) {
+  if (district === currentDistrict) return;
+  currentDistrict = district;
+  const t = THEMES[district] || THEMES['The Shallow Erg'];
+  setSky(t.sky);
+  scene.fog.color.setHex(t.fog);
+  hemi.color.setHex(t.hemiSky); hemi.groundColor.setHex(t.hemiGround);
+  hemi.intensity = t.hemiInt;
+  sun.color.setHex(t.sun); sun.intensity = t.sunInt;
+  sun.position.set(...t.sunPos);
+  sunDisc.material.color.setHex(t.disc);
+  sunDisc.position.set(...t.discPos);
+  sunDisc.scale.setScalar(t.discScale);
+  const tex = SAND_TEX[district] || sandTex;
+  for (const m of [M.sand, M.dune, M.sandAlt]) { m.map = tex; m.needsUpdate = true; }
+  M.dune.color.setHex(t.dune); M.sandAlt.color.setHex(t.sandAlt);
+  M.mesa.color.setHex(t.mesa); M.rock.color.setHex(t.rock);
+  M.water.color.setHex(t.water); M.plaster.color.setHex(t.plaster);
+}
 
 // ---------- world dressing ----------
 const erg = new THREE.Group(); scene.add(erg);
@@ -180,6 +243,7 @@ for (const [x, z, w, h] of [[-26, -34, 15, 3.6], [2, -38, 20, 4.6], [27, -32, 13
 const cellGroup = new THREE.Group(); scene.add(cellGroup);
 let townMeshes = new Map(), oasisMeshes = [];
 function buildCells(level) {
+  applyTheme(level.district);
   cellGroup.clear(); townMeshes = new Map(); oasisMeshes = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const kind = cellKind(level, x, y);
@@ -212,10 +276,27 @@ function buildCells(level) {
     if (kind === 'goal') cellGroup.add(buildCaravanserai(p));
     if (kind === 'start') cellGroup.add(buildSaltPans(p));
   }
-  // scattered dry shrubs + stones off-grid
+  // scattered off-grid dressing, per district: scrub on the erg,
+  // rock spires on the hamada, salt discs on the white pan
   for (let i = 0; i < 46; i++) {
     const x = (dress() - .5) * 34, z = (dress() - .5) * 22 - 2;
     if (Math.abs(x) < 6.4 && Math.abs(z) < 4.4) continue;
+    if (level.district === 'The Red Hamada' && dress() > 0.45) {
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42 + dress() * 0.35, 0.8 + dress() * 1.1, 6), M.rock);
+      spire.position.set(x, spire.geometry.parameters.height / 2 - 0.1, z);
+      spire.rotation.set((dress() - .5) * .25, dress() * 3, (dress() - .5) * .25);
+      spire.castShadow = spire.receiveShadow = true;
+      cellGroup.add(spire);
+      continue;
+    }
+    if (level.district === 'The White Pan' && dress() > 0.4) {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.35 + dress() * 0.6, 18), M.saltAlt || M.salt);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(x, 0.02, z);
+      disc.receiveShadow = true;
+      cellGroup.add(disc);
+      continue;
+    }
     // dry scrub: twiggy branches under flattened olive tufts,
     // never a bare cone (M1 dressing note)
     const shrub = new THREE.Group();
@@ -747,7 +828,7 @@ requestAnimationFrame(frame);
 window.__saltroad = {
   version: VERSION,
   state: () => ({
-    level: level.id, mode, x: state.x, y: state.y, water: state.water,
+    level: level.id, district: level.district, mode, x: state.x, y: state.y, water: state.water,
     steps: state.steps, delivered: state.delivered.length,
     towns: level.towns.length, status: state.status, fares: save.fares,
   }),

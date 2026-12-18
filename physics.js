@@ -1,4 +1,4 @@
-// The Salt Road v0.2.0 — pure deterministic simulation.
+// The Salt Road v0.3.0 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A desert caravan route puzzle:
 // step the camel train cell by cell across an 11x7 erg, spend water
 // on every step (dunes cost double), refill at oases, deliver salt to
@@ -12,7 +12,7 @@
 // spend on a bigger water skin or a spare camel), and the sandstorm
 // schedule (marked passes close on a telegraphed step count).
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const W = 11;
 export const H = 7;
 export const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
@@ -83,6 +83,66 @@ export const LEVELS = [
     dunes: [[2, 3], [3, 2], [5, 2], [6, 4], [8, 3], [9, 3], [4, 5], [7, 5], [1, 1]],
     par: 26, budget: 30,
     hint: 'Four towns in a crown, and the water only runs one way around it. Choose the order before the first step.',
+  },
+  {
+    id: 7, name: 'Through the Hamada', district: 'The Red Hamada',
+    start: [0, 3], goal: [10, 3], capacity: 9,
+    towns: [[5, 5], [8, 1]],
+    oases: [[3, 2], [7, 4]],
+    rocks: [[5, 0], [5, 1], [5, 2], [2, 5], [9, 5], [1, 0]],
+    dunes: [[3, 3], [6, 3], [8, 3], [4, 4], [7, 2], [9, 1]],
+    par: 20, budget: 24,
+    hint: 'Red rock, thin water. A stone wall splits the hamada — drink on one side, deliver on the other, and mind which side you end on.',
+  },
+  {
+    id: 8, name: 'The False Well', district: 'The Red Hamada',
+    start: [0, 3], goal: [10, 3], capacity: 10,
+    towns: [[3, 0], [6, 6], [9, 1]],
+    oases: [[5, 3], [8, 5]],
+    rocks: [[4, 2], [4, 4], [6, 2], [2, 5], [8, 3], [5, 0], [5, 6]],
+    dunes: [[3, 3], [7, 3], [6, 4], [4, 5], [9, 4], [2, 1], [7, 1]],
+    par: 30, budget: 34,
+    hint: 'One well in the middle, one far south-east, three towns pulling three ways. The middle well is a promise you must keep returning to.',
+  },
+  {
+    id: 9, name: 'The Red Stair', district: 'The Red Hamada',
+    start: [0, 0], goal: [10, 6], capacity: 8,
+    towns: [[3, 4], [6, 1], [8, 5]],
+    oases: [[2, 2], [6, 4], [9, 2]],
+    rocks: [[4, 0], [4, 1], [4, 2], [7, 3], [7, 4], [7, 5], [1, 5], [9, 0]],
+    dunes: [[2, 4], [5, 3], [6, 5], [8, 2], [3, 1], [5, 6], [3, 3]],
+    par: 24, budget: 28,
+    hint: 'Terraces of red rock stair down to the gate. Each stair has its own water — spend it on that stair, not the next.',
+  },
+  {
+    id: 10, name: 'Salt-Crust Crossing', district: 'The White Pan',
+    start: [0, 3], goal: [10, 3], capacity: 10,
+    towns: [[4, 1], [7, 5]],
+    oases: [[3, 5], [8, 2], [1, 0]],
+    rocks: [[5, 3], [2, 0], [9, 6], [6, 0]],
+    dunes: [[3, 3], [4, 3], [5, 2], [5, 4], [6, 3], [7, 3], [4, 5], [6, 1], [8, 4], [2, 2], [9, 2]],
+    par: 22, budget: 26,
+    hint: 'The white pan is salt crust over sand — beautiful, blinding, and every crust ridge drinks like a dune. Cross where the oases let you.',
+  },
+  {
+    id: 11, name: 'Mirage Wells', district: 'The White Pan',
+    start: [0, 6], goal: [10, 6], capacity: 10,
+    towns: [[2, 1], [5, 3], [8, 1], [9, 4]],
+    oases: [[4, 1], [7, 5], [7, 0]],
+    rocks: [[3, 3], [3, 4], [6, 2], [6, 3], [1, 3], [10, 2], [5, 6]],
+    dunes: [[2, 3], [4, 4], [5, 1], [7, 3], [8, 3], [9, 2], [4, 6], [7, 1]],
+    par: 26, budget: 30,
+    hint: 'Wells shimmer at the edges of the pan, never where you need them. Four towns, three true waters — plan the long legs first.',
+  },
+  {
+    id: 12, name: 'The Last Caravanserai', district: 'The White Pan',
+    start: [0, 3], goal: [10, 3], capacity: 9,
+    towns: [[2, 0], [4, 5], [6, 1], [8, 5], [9, 2]],
+    oases: [[3, 3], [7, 3], [5, 6]],
+    rocks: [[5, 2], [5, 3], [5, 4], [2, 6], [8, 0], [1, 1], [9, 6]],
+    dunes: [[3, 1], [4, 3], [6, 4], [7, 1], [8, 3], [2, 4], [6, 6], [9, 4]],
+    par: 30, budget: 34,
+    hint: 'Five towns, one spine of rock, and the last caravanserai. Everything the road taught you, in one walk.',
   },
 ];
 
