@@ -1,5 +1,20 @@
 # The Salt Road — devlog
 
+## v0.3.0 — Twelve routes, three districts (M3)
+
+The road now runs through three districts, each re-lighting the
+whole erg: the **Shallow Erg** at sunset (routes 1–6), the **Red
+Hamada** at deeper dusk over red gravel with rock spires (routes
+7–9: Through the Hamada, The False Well, The Red Stair), and the
+**White Pan** at pale dawn over salt crust (routes 10–12:
+Salt-Crust Crossing, Mirage Wells, The Last Caravanserai). Sky,
+fog, sun, sand and dressing all shift per district; the journal
+menu groups all twelve route cards under district headings and
+fits 1280×720 without scrolling. Pars are solver-certified
+(20 / 30 / 24 and 22 / 26 / 30); random-walk (0/500), straight-east
+and greedy bots fail all twelve routes, and the par lines run the
+skins to within a mouthful of dry.
+
 ## v0.2.0 — The Shallow Erg deepens (M2)
 
 Three new routes, solver-certified pars 20 / 22 / 26: **The Dune
