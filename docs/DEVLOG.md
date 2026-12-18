@@ -1,5 +1,24 @@
 # The Salt Road — devlog
 
+## v0.4.0 — The depth systems bind (M4)
+
+The three sealed journal pages open. **Cargo load:** from Route 4
+the train walks laden with one salt load per town — dunes drink 3
+while any load remains, and each delivery visibly lightens the
+train (sacks come off the camels). **Trade:** fares now spend in
+the journal or on the delivery screen — a bigger water skin
+(+3 capacity, 3 fares) or a spare camel (4 fares) that joins the
+train and carries the load so laden dunes drink 2 again; both
+apply the moment you buy them and persist. **Sandstorms:** Routes
+7, 9 and 12 mark a pass with flagged posts and a brass ring; the
+journal counts down to the closure, dust warns two steps out, and
+a swirling wall closes the pass for 4 steps. Routes re-parred by
+the exact solver (now storm-phase aware): R6 28, R9 28, R11 30,
+R12 32. Binding is asserted, not claimed: the unladen line runs
+dry on R6/R11, the no-storm line fails the schedule on R7/R9/R12,
+and each purchase cuts par where it should. Bots still fail all
+twelve.
+
 ## v0.3.0 — Twelve routes, three districts (M3)
 
 The road now runs through three districts, each re-lighting the
