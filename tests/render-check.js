@@ -1,4 +1,4 @@
-// The Salt Road v0.2.0 — headless render check: menu over the live
+// The Salt Road v0.3.0 — headless render check: menu over the live
 // erg, denial names itself, the solver line walks Route 1 to a Rank S
 // win through public keyboard inputs, sealed chips answer by name,
 // pause/settings/how screens, size-sweep screenshots, no console
@@ -24,8 +24,14 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Salt Road',
     (await page.locator('#screen-menu h1').innerText()).includes('Salt Road'));
-  check('hook reports v0.2.0', await page.evaluate(() => window.__saltroad.version) === '0.2.0');
-  check('six route cards', await page.locator('.level-card').count() === 6);
+  check('hook reports v0.3.0', await page.evaluate(() => window.__saltroad.version) === '0.3.0');
+  check('twelve route cards', await page.locator('.level-card').count() === 12);
+  check('three district headings', await page.locator('.district-label').count() === 3);
+  check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
+    const p = document.querySelector('.menu-panel');
+    const b = p.getBoundingClientRect();
+    return b.top >= 0 && b.bottom <= 720 && p.scrollHeight <= p.clientHeight + 2;
+  }));
   check('canvas present', await page.locator('#canvas-wrap canvas').count() === 1);
   await page.waitForTimeout(700);
   await game.shot(path.join(SHOTS, 'menu-1280x720.png'));
@@ -88,6 +94,20 @@ try {
   await walk('NEENEEE');
   await game.shot(path.join(SHOTS, 'route6-1280x720.png'));
 
+  // Route 9 (M3, Red Hamada) renders in its district theme.
+  await game.goto('?level=9&unlock=1');
+  check('deep link starts route 9', (await state()).level === 9
+    && (await state()).district === 'The Red Hamada');
+  await walk('EESSE');
+  await game.shot(path.join(SHOTS, 'route9-1280x720.png'));
+
+  // Route 12 (M3 climax, White Pan): solver line wins at par.
+  await game.goto('?level=12&unlock=1');
+  check('deep link starts route 12', (await state()).level === 12
+    && (await state()).district === 'The White Pan' && (await state()).towns === 5);
+  await walk('NNNEESSESESSESNEEE'); // 18 of 30 par steps, 3 towns in
+  await game.shot(path.join(SHOTS, 'route12-1280x720.png'));
+
   // Size sweep.
   for (const [w, h, name] of [[2560, 1080, 'gameplay-2560x1080.png'], [1080, 2340, 'gameplay-1080x2340.png']]) {
     await page.setViewportSize({ width: w, height: h });
@@ -95,6 +115,11 @@ try {
     await game.shot(path.join(SHOTS, name));
     check(`size sweep ${w}x${h} canvas`, await page.locator('#canvas-wrap canvas').count() === 1);
   }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await walk('NNWNWNSEEEES'); // finish the route 12 par line
+  check('route 12 won at par', (await state()).status === 'won' && (await state()).steps === 30);
+  await page.waitForSelector('#screen-complete.open', { timeout: 15000 });
+  check('route 12 complete rank S', (await page.locator('#complete-rank').innerText()) === 'S');
   check('no console errors', game.errors.length === 0, game.errors.join(' | '));
 } finally {
   await game.close();
