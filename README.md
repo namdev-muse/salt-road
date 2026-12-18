@@ -24,27 +24,33 @@ far caravanserai.
   route with full skins. **P** pauses, **M** mutes.
 - Fewest steps earns rank **S** at par; spare steps under budget
   bank as **fares** (once per route).
+- From Route 4 the train walks **laden**: while salt remains aboard,
+  **dunes drink 3**. Each delivery lightens the train. Spend fares
+  in the journal on a **bigger water skin** (+3 capacity, 3 fares)
+  or a **spare camel** (4 fares) that carries the load.
+- On Routes 7, 9 and 12 a **sandstorm** closes the marked pass for
+  a few steps on a schedule the journal counts down.
 
-## Routes (v0.3.0)
+## Routes (v0.4.0)
 
 1. **First Water** — the rock wall forces you south to the oasis (par 14).
 2. **The Dry Shortcut** — two deliveries, opposite corners (par 20).
 3. **Salt for Three Towns** — three towns, three oases, one diagonal (par 20).
 4. **The Dune Sea** — a dune field splits the erg; crossing drinks deep, skirting drinks steps (par 20).
 5. **The One Well** — one oasis serves three spokes; come back to drink between deliveries (par 22).
-6. **The Thirsty Crown** — four towns in a crown, water running one way around it (par 26).
+6. **The Thirsty Crown** — four towns in a crown, water running one way around it (par 28, laden).
 
 ### The Red Hamada — dusk over red gravel
 
-7. **Through the Hamada** — a stone wall splits the road; drink on one side, deliver on the other (par 20).
+7. **Through the Hamada** — a sandstorm closes the south pass at step 3; walk north first (par 20).
 8. **The False Well** — one well in the middle, three towns pulling three ways (par 30).
-9. **The Red Stair** — rock terraces stair down to the gate, each with its own water (par 24).
+9. **The Red Stair** — rock terraces, and a storm on the middle stair at step 10 (par 28).
 
 ### The White Pan — dawn over salt crust
 
 10. **Salt-Crust Crossing** — crust ridges drink like dunes (par 22).
-11. **Mirage Wells** — wells at the edges of the pan, never where you need them (par 26).
-12. **The Last Caravanserai** — five towns, one spine of rock, everything the road taught you (par 30).
+11. **Mirage Wells** — wells at the edges of the pan, never where you need them (par 30, laden).
+12. **The Last Caravanserai** — five towns, one spine of rock, a storm on the last pass at step 26 (par 32).
 
 ![The Red Stair at dusk](docs/screenshots/route9-1280x720.png)
 ![The Last Caravanserai at dawn](docs/screenshots/route12-1280x720.png)
@@ -75,7 +81,7 @@ route.
 
 ```sh
 npm run serve          # http://localhost:8978
-node tests/smoke.js    # sim rules, denials, solver pars, sealed systems
+node tests/smoke.js    # sim rules, denials, solver pars, depth binding
 node tests/bot.js      # random / straight / greedy bots must fail
 node tests/render-check.js  # headless Chromium playthrough + size sweep
 node tests/tail-check.js    # version strings, files, README

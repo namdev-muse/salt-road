@@ -6,7 +6,7 @@
 <title>The Salt Road — a desert caravan route puzzle</title>
 <meta name="description" content="The Salt Road: a 3D desert caravan puzzle. Step the camel train across the erg, spend water wisely, refill at oases, deliver salt to every town.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 {
   "imports": {
@@ -37,9 +37,10 @@
   <p class="card-title">Caravan journal <span>deliver every town</span></p>
   <div id="card-rows"></div>
   <div class="chip-row">
-    <button id="chip-load" class="chip sealed" type="button">? Cargo load</button>
-    <button id="chip-trade" class="chip sealed" type="button">? Trade</button>
-    <button id="chip-storm" class="chip sealed" type="button">? Sandstorm</button>
+    <button id="chip-load" class="chip" type="button">Cargo</button>
+    <button id="chip-skin" class="chip buy-skin" type="button">Water skin +3 · 3 fares</button>
+    <button id="chip-camel" class="chip buy-camel" type="button">Spare camel · 4 fares</button>
+    <button id="chip-storm" class="chip" type="button">Sandstorm</button>
   </div>
   <p id="hint" class="hint"></p>
 </div>
@@ -85,7 +86,9 @@
       <li>Deliver salt to <strong>every marked town</strong>, then reach the <strong>caravanserai</strong> (the arched gate) before the skins run dry.</li>
       <li>Arriving early, or running dry, costs nothing but pride: <strong>⌫ restarts the route</strong> with full skins, as often as you like.</li>
       <li>Fewest steps earns rank <strong>S</strong> at par; spare steps under budget bank as <strong>fares</strong> (once per route).</li>
-      <li>Three journal pages are still sealed — <strong>cargo load</strong>, the <strong>trade economy</strong>, and the <strong>sandstorm schedule</strong> bind on later roads.</li>
+      <li>From Route 4 the train walks <strong>laden</strong>: while salt remains aboard, <strong>dunes drink 3</strong>. Each delivery lightens the train.</li>
+      <li><strong>Fares</strong> buy trade goods in the journal: a <strong>bigger water skin</strong> (+3 capacity, 3 fares) or a <strong>spare camel</strong> (4 fares) that carries the load so laden dunes drink 2 again.</li>
+      <li>On Routes 7, 9 and 12 a <strong>sandstorm</strong> closes the marked pass (brass-ringed, flagged posts) for a few steps on a schedule the journal counts down. Walk around, wait it out, or beat it there.</li>
     </ul>
     <button id="btn-how-back" class="primary" type="button">Back to the road</button>
   </div>
@@ -121,12 +124,16 @@
     <p id="complete-detail" class="lede"></p>
     <button id="btn-next" class="primary" type="button">Next route</button>
     <div class="menu-row">
+      <button class="secondary buy-skin" type="button">Water skin +3 · 3 fares</button>
+      <button class="secondary buy-camel" type="button">Spare camel · 4 fares</button>
+    </div>
+    <div class="menu-row">
       <button id="btn-replay" class="secondary" type="button">Walk it again</button>
       <button id="btn-complete-menu" class="secondary" type="button">Menu</button>
     </div>
   </div>
 </section>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* The Salt Road v0.3.0 — caravan journal / woven-rug UI kit.
+/* The Salt Road v0.4.0 — caravan journal / woven-rug UI kit.
    Indigo, saffron, terracotta and parchment; custom-authored for
    this game, nothing that could be pasted into another unchanged. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -57,7 +57,7 @@ body {
   font-family: inherit; font-size: 12.5px; padding: 4px 9px; border-radius: 20px;
   border: 1.5px solid #8a4b2a; background: #f3e2ba; color: #6e3c1c; cursor: pointer;
 }
-.chip.sealed { border-style: dashed; color: #96703e; background: rgba(243,226,186,.6); }
+.chip.owned { background: linear-gradient(180deg, #e8b45a, #d98a2b); color: #4a2c08; border-color: #8a5a18; font-weight: bold; }
 .chip:hover { background: #f9edca; }
 .hint { font-size: 13.5px; font-style: italic; color: #6e4522; line-height: 1.45; }
 

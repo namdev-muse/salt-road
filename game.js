@@ -1,12 +1,12 @@
-// The Salt Road v0.3.0 — 3D desert caravan route puzzle.
+// The Salt Road v0.4.0 — 3D desert caravan route puzzle.
 // Step the camel train across the erg: water is the budget, dunes
 // drink double, oases refill, every town must receive its salt
 // before the caravanserai. Pure sim lives in physics.js.
 import * as THREE from 'three';
 import {
   VERSION, W, H, LEVELS, levelById, cellKind, createState, move,
-  rankFor, scoreFor, faresFor, key,
-} from './physics.js?v=0.3.0'; // cache-bust: Pages/CDN must not serve a stale sim
+  rankFor, scoreFor, faresFor, key, PRICES, stormClosed,
+} from './physics.js?v=0.4.0'; // cache-bust: Pages/CDN must not serve a stale sim
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -14,7 +14,7 @@ const unlockAll = params.get('unlock') === '1';
 
 // ---------- save ----------
 const SAVE_KEY = 'salt-road-save-v1';
-let save = { unlocked: 1, best: {}, fares: 0, banked: {}, settings: { shake: false, flash: false, volume: 80, muted: false } };
+let save = { unlocked: 1, best: {}, fares: 0, banked: {}, owned: {}, settings: { shake: false, flash: false, volume: 80, muted: false } };
 try { const raw = localStorage.getItem(SAVE_KEY); if (raw) save = { ...save, ...JSON.parse(raw) }; } catch { /* private mode */ }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
@@ -241,10 +241,10 @@ for (const [x, z, w, h] of [[-26, -34, 15, 3.6], [2, -38, 20, 4.6], [27, -32, 13
 }
 // grid cells: low sand tiles, dune mounds rise, subtle checker of tone
 const cellGroup = new THREE.Group(); scene.add(cellGroup);
-let townMeshes = new Map(), oasisMeshes = [];
+let townMeshes = new Map(), oasisMeshes = [], stormMeshes = [];
 function buildCells(level) {
   applyTheme(level.district);
-  cellGroup.clear(); townMeshes = new Map(); oasisMeshes = [];
+  cellGroup.clear(); townMeshes = new Map(); oasisMeshes = []; stormMeshes = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const kind = cellKind(level, x, y);
     const p = cellToWorld(x, y);
@@ -275,6 +275,27 @@ function buildCells(level) {
     if (kind === 'town') { const t = buildTown(p); townMeshes.set(key(x, y), t); cellGroup.add(t); }
     if (kind === 'goal') cellGroup.add(buildCaravanserai(p));
     if (kind === 'start') cellGroup.add(buildSaltPans(p));
+  }
+  // marked storm passes: warning posts with amber flags, plus a
+  // dust wall that rises when the schedule closes the pass
+  if (level.storm) for (const [px, py] of level.storm.passes) {
+    const p = cellToWorld(px, py);
+    const grp = new THREE.Group(); grp.position.copy(p);
+    for (const sx of [-0.42, 0.42]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.95, 6), M.timber);
+      post.position.set(sx, 0.47, -0.42); post.castShadow = true;
+      const flag = box(0.3, 0.16, 0.015, M.brass, sx + 0.16, 0.86, -0.42);
+      grp.add(post, flag);
+    }
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.54, 1.8, 9, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xf2c48d, transparent: true, opacity: 0.12, roughness: 1, depthWrite: false, side: THREE.DoubleSide }));
+    wall.position.y = 0.9;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.03, 6, 20), M.brass);
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.04;
+    grp.add(wall, ring);
+    grp.userData = { wall, ring, x: px, y: py };
+    stormMeshes.push(grp);
+    cellGroup.add(grp);
   }
   // scattered off-grid dressing, per district: scrub on the erg,
   // rock spires on the hamada, salt discs on the white pan
@@ -420,6 +441,7 @@ function buildCamel(scale = 1, blanket = true) {
       new THREE.MeshStandardMaterial({ color: 0x7a4a2e, roughness: .8 }));
     skin.position.set(-0.3, 0.7, 0.2); skin.scale.set(1, 1.25, 0.8); skin.castShadow = true;
     g.add(rug, sackL, sackR, skin);
+    g.userData.sacks = [sackL, sackR];
   }
   const legs = [];
   for (const [lx, lz] of [[0.24, 0.11], [0.24, -0.11], [-0.26, 0.11], [-0.26, -0.11]]) {
@@ -436,12 +458,13 @@ function buildCamel(scale = 1, blanket = true) {
   tail.position.set(-0.42, 0.62, 0); tail.rotation.z = 0.5;
   g.add(tail);
   g.scale.setScalar(scale);
-  g.userData = { legs, head, neck };
+  g.userData = { ...g.userData, legs, head, neck };
   return g;
 }
 const train = new THREE.Group(); scene.add(train);
-const camels = [buildCamel(1.08), buildCamel(0.96), buildCamel(0.84, false)];
+const camels = [buildCamel(1.08), buildCamel(0.96), buildCamel(0.84, false), buildCamel(0.9, false)];
 camels.forEach((c, i) => { c.position.x = -i * 0.85; train.add(c); });
+camels[3].visible = false; // the spare camel, bought with fares
 // lead rope
 const ropeGeo = new THREE.BufferGeometry().setFromPoints(
   [new THREE.Vector3(0.5, 1.0, 0), new THREE.Vector3(-0.85, 0.95, 0), new THREE.Vector3(-1.7, 0.9, 0)]);
@@ -583,11 +606,33 @@ function syncHUD() {
     : `${left} town${left > 1 ? 's' : ''} still waiting`;
   $('hud-bar').style.width = Math.min(100, state.steps / level.budget * 100) + '%';
   $('hud-par-marker').style.left = (level.par / level.budget * 100) + '%';
+  const stormRow = !level.storm ? ''
+    : state.steps < level.storm.atStep
+      ? `<div class="row">Sandstorm <b>pass closes step ${level.storm.atStep}</b></div>`
+      : state.steps < level.storm.atStep + level.storm.duration
+        ? `<div class="row">Sandstorm <b>closed · ${level.storm.atStep + level.storm.duration - state.steps} steps</b></div>`
+        : `<div class="row">Sandstorm <b>passed · open</b></div>`;
   $('card-rows').innerHTML =
     `<div class="row">Steps walked <b>${state.steps} / ${level.budget} (par ${level.par})</b></div>` +
     `<div class="row">Water in skins <b>${state.water} / ${state.capacity}</b></div>` +
     `<div class="row">Towns delivered <b>${state.delivered.length} / ${level.towns.length}</b></div>` +
+    (level.laden ? `<div class="row">Salt load <b>${state.load}${state.spareCamel ? ' · spare camel' : state.load ? ' · dunes drink 3' : ' · light'}</b></div>` : '') +
+    stormRow +
     `<div class="row">Fares banked <b>${save.fares}</b></div>`;
+  // journal trade chips reflect ownership / affordability
+  const skinChip = $('chip-skin'), camelChip = $('chip-camel');
+  skinChip.textContent = save.owned.extraSkin ? '✓ Bigger water skin (+3)' : `Water skin +3 · ${PRICES.extraSkin} fares`;
+  camelChip.textContent = save.owned.spareCamel ? '✓ Spare camel' : `Spare camel · ${PRICES.spareCamel} fares`;
+  skinChip.classList.toggle('owned', !!save.owned.extraSkin);
+  camelChip.classList.toggle('owned', !!save.owned.spareCamel);
+  $('chip-load').textContent = !level.laden ? 'Cargo: light train'
+    : state.load ? `Cargo: laden ×${state.load}` : 'Cargo: delivered, light';
+  $('chip-storm').textContent = !level.storm ? 'Sandstorm: none due'
+    : state.steps < level.storm.atStep ? `Sandstorm: step ${level.storm.atStep}`
+    : state.steps < level.storm.atStep + level.storm.duration ? 'Sandstorm: pass closed'
+    : 'Sandstorm: passed';
+  camels[3].visible = !!save.owned.spareCamel;
+  for (const c of camels) for (const sack of c.userData.sacks || []) sack.visible = state.load > 0;
   $('hint').textContent = level.hint;
   for (const [k, t] of townMeshes) {
     const delivered = state.delivered.includes(k);
@@ -600,9 +645,10 @@ function placeTrain(instant = false) {
   if (instant || !anim) train.position.set(p.x, 0, p.z);
   train.rotation.y = -trainAngle;
 }
+const ownedOpts = () => ({ extraSkin: !!save.owned.extraSkin, spareCamel: !!save.owned.spareCamel });
 function startLevel(id) {
   level = levelById(id);
-  state = createState(level);
+  state = createState(level, ownedOpts());
   anim = null; trainAngle = 0;
   trailGroup.clear();
   buildCells(level);
@@ -617,13 +663,13 @@ function toMenu() {
   mode = 'menu';
   for (const el of ['hud', 'stagecard', 'yard', 'controls-line']) $(el).classList.add('hidden');
   buildCells(level);
-  state = createState(level); anim = null; placeTrain(true);
+  state = createState(level, ownedOpts()); anim = null; placeTrain(true);
   refreshMenu();
   showScreen('screen-menu');
 }
 function restartRoute() {
   if (mode !== 'play') return;
-  state = createState(level); anim = null; trainAngle = 0;
+  state = createState(level, ownedOpts()); anim = null; trainAngle = 0;
   trailGroup.clear(); placeTrain(true); syncHUD();
   toast('Skins refilled at the salt pans. Walk it again.');
 }
@@ -653,6 +699,12 @@ function tryMove(dir) {
     toast(left ? `Salt delivered. ${left} town${left > 1 ? 's' : ''} still waiting.` : 'Every town salted. Now make the caravanserai gate.');
   }
   if (state.lastEvent === 'goal-early') toast('The gate, but salt is still undelivered. The keeper shakes his head.');
+  if (level.storm && state.steps === level.storm.atStep)
+    toast('The sandstorm rises — the marked pass is closed.', 3400);
+  else if (level.storm && state.steps === level.storm.atStep + level.storm.duration)
+    toast('The storm blows through. The pass is open again.', 3400);
+  else if (level.storm && state.steps === level.storm.atStep - 2)
+    toast('Dust on the horizon — the pass closes in 2 steps.', 3400);
   if (state.water === 0 && state.status !== 'won') toast('The skins are dry. ⌫ restarts the route with full water.', 3400);
   syncHUD();
   if (state.status === 'won') setTimeout(onWin, 650);
@@ -730,13 +782,33 @@ $('btn-next').addEventListener('click', () => {
 });
 $('btn-replay').addEventListener('click', () => startLevel(level.id));
 $('btn-complete-menu').addEventListener('click', toMenu);
-for (const [id, name, sealed] of [
-  ['chip-load', 'Cargo load', 'A laden train drinks extra on dunes — sealed until later roads.'],
-  ['chip-trade', 'Trade', 'Fares will buy a bigger water skin or a spare camel — sealed until later roads.'],
-  ['chip-storm', 'Sandstorm', 'Storms will close marked passes on a schedule — sealed until later roads.'],
-]) {
-  $(id).addEventListener('click', () => toast(`${name}: ${sealed}`));
+$('chip-load').addEventListener('click', () => toast(!level.laden
+  ? 'Cargo: this road runs light. From Route 4 the train walks laden and dunes drink 3 until the salt is delivered.'
+  : state.load ? `Cargo: ${state.load} salt load${state.load > 1 ? 's' : ''} aboard — dunes drink 3${state.spareCamel ? ', but the spare camel carries the weight' : ''}. Each delivery lightens the train.`
+  : 'Cargo: every load delivered. The train walks light and dunes drink 2 again.'));
+$('chip-storm').addEventListener('click', () => toast(!level.storm
+  ? 'Sandstorm: none due on this road. Storms close marked passes on Routes 7, 9 and 12.'
+  : `Sandstorm: the marked pass closes at step ${level.storm.atStep} for ${level.storm.duration} steps. You are at step ${state.steps}.`));
+function buy(item) {
+  ensureAudio();
+  if (save.owned[item]) { toast(item === 'extraSkin' ? 'The bigger skin already hangs on the lead camel.' : 'The spare camel already walks with the train.'); return; }
+  const price = PRICES[item];
+  if (save.fares < price) {
+    sfx.denial();
+    toast(`Not enough fares: that costs ${price}, you have ${save.fares}. Spare steps under budget bank as fares on a win.`);
+    return;
+  }
+  save.fares -= price; save.owned[item] = true; persist();
+  if (item === 'extraSkin') { state.capacity += 3; state.water += 3; }
+  if (item === 'spareCamel') state.spareCamel = true;
+  sfx.deliver();
+  toast(item === 'extraSkin'
+    ? 'A bigger water skin, filled and slung. Capacity +3 from now on.'
+    : 'A spare camel joins the train and takes the salt weight. Laden dunes drink 2 again.');
+  syncHUD(); refreshMenu();
 }
+for (const el of document.querySelectorAll('.buy-skin')) el.addEventListener('click', () => buy('extraSkin'));
+for (const el of document.querySelectorAll('.buy-camel')) el.addEventListener('click', () => buy('spareCamel'));
 // settings wiring
 $('set-shake').checked = save.settings.shake;
 $('set-flash').checked = save.settings.flash;
@@ -774,6 +846,15 @@ function frame(now) {
     });
     for (const t of townMeshes.values()) t.userData.flag.rotation.y = Math.sin(elapsed * 3.2) * 0.35;
     for (const pool of oasisMeshes) pool.scale.setScalar(1 + Math.sin(elapsed * 2.1) * 0.03);
+    for (const grp of stormMeshes) {
+      const closed = stormClosed(level, grp.userData.x, grp.userData.y, state.steps);
+      const warning = level.storm && !closed
+        && state.steps >= level.storm.atStep - 3 && state.steps < level.storm.atStep;
+      const target = closed ? 0.55 : warning ? 0.3 + Math.sin(elapsed * 6) * 0.12 : 0.1;
+      grp.userData.wall.material.opacity += (target - grp.userData.wall.material.opacity) * Math.min(1, dt * 5);
+      grp.userData.wall.rotation.y += dt * (closed ? 3.2 : 0.7);
+      grp.userData.ring.material = closed ? M.terracotta : M.brass;
+    }
     // particles
     for (let i = 0; i < P_N; i++) {
       if (pLife[i] <= 0) { pPos[i * 3 + 1] = -10; continue; }
@@ -831,6 +912,8 @@ window.__saltroad = {
     level: level.id, district: level.district, mode, x: state.x, y: state.y, water: state.water,
     steps: state.steps, delivered: state.delivered.length,
     towns: level.towns.length, status: state.status, fares: save.fares,
+    load: state.load, capacity: state.capacity, owned: { ...save.owned },
+    storm: level.storm ? { atStep: level.storm.atStep, duration: level.storm.duration } : null,
   }),
   animating: () => !!anim,
 };
