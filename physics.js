@@ -1,4 +1,4 @@
-// The Salt Road v0.1.0 — pure deterministic simulation.
+// The Salt Road v0.2.0 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A desert caravan route puzzle:
 // step the camel train cell by cell across an 11x7 erg, spend water
 // on every step (dunes cost double), refill at oases, deliver salt to
@@ -12,7 +12,7 @@
 // spend on a bigger water skin or a spare camel), and the sandstorm
 // schedule (marked passes close on a telegraphed step count).
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 export const W = 11;
 export const H = 7;
 export const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
@@ -52,6 +52,37 @@ export const LEVELS = [
     dunes: [[3, 5], [4, 3], [6, 1], [7, 2], [8, 4], [5, 4], [2, 3]],
     par: 20, budget: 24,
     hint: 'Three towns, three oases, one diagonal. Order matters: a full skin spent climbing dunes is a skin you do not have for the last town.',
+  },
+  {
+    id: 4, name: 'The Dune Sea', district: 'The Shallow Erg',
+    start: [0, 3], goal: [10, 3], capacity: 10,
+    towns: [[4, 6], [8, 1]],
+    oases: [[2, 5], [7, 4]],
+    rocks: [[5, 0], [9, 6], [1, 0], [10, 0]],
+    dunes: [[4, 2], [4, 3], [4, 4], [5, 2], [5, 3], [5, 4], [6, 2], [6, 3], [6, 4],
+      [3, 3], [7, 2], [8, 4], [5, 5], [5, 1], [6, 5], [6, 1], [7, 5], [7, 1]],
+    par: 20, budget: 24,
+    hint: 'A sea of dunes splits the erg. Crossing drinks deep; skirting drinks steps. Either way, the skins only stretch from oasis to oasis.',
+  },
+  {
+    id: 5, name: 'The One Well', district: 'The Shallow Erg',
+    start: [0, 3], goal: [10, 3], capacity: 7,
+    towns: [[4, 1], [6, 5], [8, 3]],
+    oases: [[5, 3]],
+    rocks: [[2, 1], [2, 5], [8, 0], [8, 6], [5, 1], [5, 5]],
+    dunes: [[3, 3], [7, 3], [6, 1], [4, 5], [9, 2], [9, 4]],
+    par: 22, budget: 26,
+    hint: 'One well serves the whole erg. Walk a spoke, come back to drink, walk the next — here, the well is the road.',
+  },
+  {
+    id: 6, name: 'The Thirsty Crown', district: 'The Shallow Erg',
+    start: [0, 6], goal: [10, 6], capacity: 9,
+    towns: [[2, 1], [5, 4], [8, 1], [9, 5]],
+    oases: [[3, 4], [6, 1], [8, 4]],
+    rocks: [[4, 2], [4, 3], [7, 2], [7, 3], [1, 4], [10, 2], [5, 6]],
+    dunes: [[2, 3], [3, 2], [5, 2], [6, 4], [8, 3], [9, 3], [4, 5], [7, 5], [1, 1]],
+    par: 26, budget: 30,
+    hint: 'Four towns in a crown, and the water only runs one way around it. Choose the order before the first step.',
   },
 ];
 

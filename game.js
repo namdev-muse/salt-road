@@ -1,4 +1,4 @@
-// The Salt Road v0.1.0 — 3D desert caravan route puzzle.
+// The Salt Road v0.2.0 — 3D desert caravan route puzzle.
 // Step the camel train across the erg: water is the budget, dunes
 // drink double, oases refill, every town must receive its salt
 // before the caravanserai. Pure sim lives in physics.js.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, W, H, LEVELS, levelById, cellKind, createState, move,
   rankFor, scoreFor, faresFor, key,
-} from './physics.js?v=0.1.0'; // cache-bust: Pages/CDN must not serve a stale sim
+} from './physics.js?v=0.2.0'; // cache-bust: Pages/CDN must not serve a stale sim
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -48,9 +48,9 @@ function setSky() { // sunset gradient: indigo zenith to saffron horizon
 setSky();
 const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.1, 160);
 const CAM_PLAY = new THREE.Vector3(0, 10.2, 13.2);
-const camScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 1.5 : 1);
+const camScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 2.2 : 1); // portrait: whole erg fits, never cropped
 const CAM_LOOK = new THREE.Vector3(0, 0, -0.6);
-camera.position.copy(CAM_PLAY);
+camera.position.copy(CAM_PLAY).multiplyScalar(camScale());
 camera.lookAt(CAM_LOOK);
 
 const hemi = new THREE.HemisphereLight(0xf2c48d, 0x6e3a4a, 1.05);
@@ -216,9 +216,24 @@ function buildCells(level) {
   for (let i = 0; i < 46; i++) {
     const x = (dress() - .5) * 34, z = (dress() - .5) * 22 - 2;
     if (Math.abs(x) < 6.4 && Math.abs(z) < 4.4) continue;
-    const shrub = new THREE.Mesh(new THREE.ConeGeometry(0.16 + dress() * .14, 0.4 + dress() * .3, 6),
-      dress() > .5 ? M.palm : M.trunk);
-    shrub.position.set(x, 0.1, z); shrub.castShadow = true;
+    // dry scrub: twiggy branches under flattened olive tufts,
+    // never a bare cone (M1 dressing note)
+    const shrub = new THREE.Group();
+    const tuftMat = dress() > .5 ? M.palm : M.trunk;
+    for (let b = 0; b < 4; b++) {
+      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.03, 0.42, 5), M.trunk);
+      const a = (b / 4) * Math.PI * 2 + dress();
+      twig.position.set(Math.cos(a) * .09, 0.18, Math.sin(a) * .09);
+      twig.rotation.set(Math.sin(a) * .55, 0, -Math.cos(a) * .55);
+      twig.castShadow = true;
+      shrub.add(twig);
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.13 + dress() * .07, 7, 5), tuftMat);
+      tuft.position.set(Math.cos(a) * .2, 0.34 + dress() * .1, Math.sin(a) * .2);
+      tuft.scale.y = 0.55; tuft.castShadow = true;
+      shrub.add(tuft);
+    }
+    shrub.position.set(x, 0, z);
+    shrub.scale.setScalar(0.8 + dress() * 0.7);
     cellGroup.add(shrub);
   }
 }
@@ -655,6 +670,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  camera.position.copy(CAM_PLAY).multiplyScalar(camScale()); // snap: no cropped board while lerping
 });
 
 // ---------- main loop ----------

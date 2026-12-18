@@ -25,11 +25,14 @@ far caravanserai.
 - Fewest steps earns rank **S** at par; spare steps under budget
   bank as **fares** (once per route).
 
-## Routes (v0.1.0)
+## Routes (v0.2.0)
 
 1. **First Water** — the rock wall forces you south to the oasis (par 14).
 2. **The Dry Shortcut** — two deliveries, opposite corners (par 20).
 3. **Salt for Three Towns** — three towns, three oases, one diagonal (par 20).
+4. **The Dune Sea** — a dune field splits the erg; crossing drinks deep, skirting drinks steps (par 20).
+5. **The One Well** — one oasis serves three spokes; come back to drink between deliveries (par 22).
+6. **The Thirsty Crown** — four towns in a crown, water running one way around it (par 26).
 
 Pars are certified by an exact BFS solver in the test suite, never
 by formula. Random-walk, straight-east and greedy bots fail every
