@@ -1,6 +1,6 @@
-// The Salt Road v0.3.0 — smoke tests for the pure sim: step costs,
-// named free denials, oasis refill, delivery + win, sealed depth
-// systems (load / trade / storm) defined and unit-tested, and
+// The Salt Road v0.4.0 — smoke tests for the pure sim: step costs,
+// named free denials, oasis refill, delivery + win, bound depth
+// systems (load / trade / storm) with binding proofs, and
 // solver-certified pars for every route.
 import {
   VERSION, LEVELS, levelById, cellKind, stepCost, stormClosed,
@@ -18,7 +18,7 @@ const walk = (level, dirs, opts) => {
   return s;
 };
 
-check('version 0.3.0', VERSION === '0.3.0');
+check('version 0.4.0', VERSION === '0.4.0');
 check('twelve routes at M3', LEVELS.length === 12);
 check('three districts', new Set(LEVELS.map((l) => l.district)).size === 3);
 check('district sizes 6/3/3', ['The Shallow Erg', 'The Red Hamada', 'The White Pan']
@@ -74,7 +74,43 @@ check('rank B beyond', rankFor(L1, L1.par + 3) === 'B');
 check('score rewards water spare', scoreFor(L1, L1.par, 5) > scoreFor(L1, L1.par, 0));
 check('fares are spare budget steps', faresFor(L1, L1.par) === 4 && faresFor(L1, L1.budget + 2) === 0);
 
-// sealed depth systems (M4 binds): load, trade, storm
+// bound depth systems (M4): load, trade, storm — with binding proof.
+// Load binds: laden pars beat the spare-camel pars on Routes 6/11,
+// and ignoring the load (walking the unladen solver line under laden
+// rules) does not win. Trade binds: the bigger skin cuts par on
+// Routes 5/8/12. Storm binds: storm pars beat no-storm pars on
+// 7/9/12 and the no-storm line fails under the schedule.
+check('routes 1-3 unladen teaching roads', LEVELS.slice(0, 3).every((l) => !l.laden));
+check('routes 4-12 laden', LEVELS.slice(3).every((l) => l.laden));
+check('storms on routes 7/9/12 only',
+  LEVELS.filter((l) => l.storm).map((l) => l.id).join(',') === '7,9,12');
+for (const id of [6, 11]) {
+  const l = levelById(id);
+  check(`route ${id} load binds (spare camel cuts par)`,
+    solve(l, { spareCamel: true }).par < l.par, solve(l, { spareCamel: true }).par);
+  const unladen = solve({ ...l, laden: false });
+  check(`route ${id} ignore-load line runs dry laden`,
+    walk(l, unladen.path).status !== 'won');
+}
+for (const id of [5, 8, 12]) {
+  const l = levelById(id);
+  check(`route ${id} trade binds (skin cuts par)`,
+    solve(l, { extraSkin: true }).par < l.par, solve(l, { extraSkin: true }).par);
+}
+for (const id of [7, 9, 12]) {
+  const l = levelById(id);
+  const calm = solve({ ...l, storm: undefined });
+  check(`route ${id} storm binds (par rises)`, calm.par < l.par, calm.par);
+  check(`route ${id} ignore-storm line fails schedule`,
+    walk(l, calm.path).status !== 'won');
+}
+check('laden state starts with a load per town',
+  createState(levelById(6)).load === 4 && createState(levelById(1)).load === 0);
+{
+  const l6 = levelById(6);
+  const end = walk(l6, solve(l6).path);
+  check('deliveries lighten the train to zero', end.load === 0 && end.status === 'won');
+}
 check('laden train drinks extra on dunes', stepCost(L1, 2, 3, { load: 1 }) === 3);
 check('spare camel cancels load cost', stepCost(L1, 2, 3, { load: 1, spareCamel: true }) === 2);
 check('load does not tax sand', stepCost(L1, 1, 3, { load: 2 }) === 1);
