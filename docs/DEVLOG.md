@@ -1,5 +1,17 @@
 # The Salt Road — devlog
 
+## v0.2.0 — The Shallow Erg deepens (M2)
+
+Three new routes, solver-certified pars 20 / 22 / 26: **The Dune
+Sea** (a dune field where crossing drinks deep and skirting drinks
+steps), **The One Well** (a single oasis serving three delivery
+spokes — the well is the road), and **The Thirsty Crown** (four
+towns, delivery order chosen before the first step). Random-walk
+(0/500), straight-east and greedy bots fail all six routes; the par
+lines run the skins to within a mouthful of dry. Toasts now fade in
+fast with a stronger brass edge so denials and deliveries read at a
+glance, and the off-grid scrub is twiggy tufts instead of bare cones.
+
 ## v0.1.0 — First water (M1 core)
 
 Three routes across the Shallow Erg. Step the camel train cell by
