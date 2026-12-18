@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Salt Road — a desert caravan route puzzle</title>
+<meta name="description" content="The Salt Road: a 3D desert caravan puzzle. Step the camel train across the erg, spend water wisely, refill at oases, deliver salt to every town.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <div class="hud-journal">
+    <span id="hud-level">Route 1</span>
+    <span id="hud-water" title="Water in the skins">💧 <span id="hud-water-n">9</span></span>
+    <span id="hud-detail">0 steps · par 14</span>
+    <span id="hud-towns">Salt undelivered</span>
+    <button id="btn-mute-hud" class="brass-btn" type="button" aria-label="Toggle sound">♪</button>
+    <button id="btn-pause" class="brass-btn" type="button" aria-label="Pause game">II</button>
+  </div>
+  <div class="hud-track" aria-hidden="true"><span id="hud-bar"></span><span id="hud-par-marker" title="Par"></span></div>
+</div>
+
+<div id="stagecard" class="hidden" aria-label="Caravan journal">
+  <span class="pin pin-l" aria-hidden="true"></span><span class="pin pin-r" aria-hidden="true"></span>
+  <p class="card-title">Caravan journal <span>deliver every town</span></p>
+  <div id="card-rows"></div>
+  <div class="chip-row">
+    <button id="chip-load" class="chip sealed" type="button">? Cargo load</button>
+    <button id="chip-trade" class="chip sealed" type="button">? Trade</button>
+    <button id="chip-storm" class="chip sealed" type="button">? Sandstorm</button>
+  </div>
+  <p id="hint" class="hint"></p>
+</div>
+
+<div id="yard" class="hidden" aria-label="Caravan controls">
+  <button id="btn-restart" class="yard-btn" type="button" aria-label="Restart the route">
+    <span class="y-glyph" aria-hidden="true">⌫</span>
+    <span class="y-label">Restart route</span><span class="y-key">⌫</span>
+  </button>
+  <div class="compass" aria-label="Step the caravan">
+    <button class="step-btn step-n" data-dir="N" type="button" aria-label="Step north">↑</button>
+    <button class="step-btn step-w" data-dir="W" type="button" aria-label="Step west">←</button>
+    <span class="compass-rose" aria-hidden="true">✦</span>
+    <button class="step-btn step-e" data-dir="E" type="button" aria-label="Step east">→</button>
+    <button class="step-btn step-s" data-dir="S" type="button" aria-label="Step south">↓</button>
+  </div>
+</div>
+
+<p id="controls-line" class="hidden">Step: arrows / WASD / click a neighbouring cell · dunes drink double · oasis refills · ⌫ restart · P pause · M mute</p>
+<div id="toast" class="toast" aria-hidden="true"><span id="toast-text"></span></div>
+
+<section id="screen-menu" class="screen open" aria-label="Main menu">
+  <div class="journal-panel menu-panel">
+    <p class="eyebrow">A desert caravan route puzzle</p>
+    <h1>The<br><span>Salt Road</span></h1>
+    <p class="lede">Salt from the pans, towns waiting across the erg, and only so much water in the skins. Step the camel train wisely — dunes drink double, oases refill, and the far caravanserai is farther than it looks.</p>
+    <button id="btn-play" class="primary" type="button">Saddle the train</button>
+    <div class="menu-row">
+      <button id="btn-how" class="secondary" type="button">Road rules</button>
+      <button id="btn-settings" class="secondary" type="button">Settings</button>
+    </div>
+    <div id="level-cards"></div>
+    <p id="menu-tally" class="tally"></p>
+  </div>
+</section>
+
+<section id="screen-how" class="screen" aria-label="Road rules">
+  <div class="journal-panel">
+    <h2>Road rules</h2>
+    <ul class="how-list">
+      <li><strong>Step the train</strong> with arrows, WASD, the compass, or by clicking a neighbouring cell. Every step drinks <strong>1 water</strong>; a <strong>dune drinks 2</strong>.</li>
+      <li><strong>Rocks and ruins</strong> bar the way. An <strong>oasis</strong> refills the skins to full. There is no route preview — reading the water is the game.</li>
+      <li>Deliver salt to <strong>every marked town</strong>, then reach the <strong>caravanserai</strong> (the arched gate) before the skins run dry.</li>
+      <li>Arriving early, or running dry, costs nothing but pride: <strong>⌫ restarts the route</strong> with full skins, as often as you like.</li>
+      <li>Fewest steps earns rank <strong>S</strong> at par; spare steps under budget bank as <strong>fares</strong> (once per route).</li>
+      <li>Three journal pages are still sealed — <strong>cargo load</strong>, the <strong>trade economy</strong>, and the <strong>sandstorm schedule</strong> bind on later roads.</li>
+    </ul>
+    <button id="btn-how-back" class="primary" type="button">Back to the road</button>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen" aria-label="Settings">
+  <div class="journal-panel">
+    <h2>Settings</h2>
+    <label class="set-row"><span>Reduce shake</span><input id="set-shake" type="checkbox"></label>
+    <label class="set-row"><span>Reduce flashing</span><input id="set-flash" type="checkbox"></label>
+    <label class="set-row"><span>Sound volume</span><input id="set-volume" type="range" min="0" max="100" value="80"></label>
+    <button id="btn-settings-back" class="primary" type="button">Back</button>
+  </div>
+</section>
+
+<section id="screen-pause" class="screen" aria-label="Paused">
+  <div class="journal-panel">
+    <h2>The train rests</h2>
+    <p class="lede">Camels kneel. The erg waits.</p>
+    <button id="btn-resume" class="primary" type="button">Back to the road</button>
+    <div class="menu-row">
+      <button id="btn-pause-restart" class="secondary" type="button">Restart route (⌫)</button>
+      <button id="btn-quit" class="secondary" type="button">Menu</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-complete" class="screen" aria-label="Route delivered">
+  <div class="journal-panel">
+    <p class="eyebrow">Every town salted</p>
+    <div id="complete-rank" class="rank-stamp">S</div>
+    <h2 id="complete-title">Route 1 delivered</h2>
+    <p id="complete-detail" class="lede"></p>
+    <button id="btn-next" class="primary" type="button">Next route</button>
+    <div class="menu-row">
+      <button id="btn-replay" class="secondary" type="button">Walk it again</button>
+      <button id="btn-complete-menu" class="secondary" type="button">Menu</button>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
