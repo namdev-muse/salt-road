@@ -1,5 +1,19 @@
 # The Salt Road — devlog
 
+## v1.0.0 — The road is open (release)
+
+Twelve routes across three districts — the Shallow Erg at sunset,
+the Red Hamada at dusk, the White Pan at dawn. Step the camel train
+cell by cell and read the water: every step drinks, dunes drink
+deep, oases refill the skins, and from Route 4 a laden train pays
+more until each delivery lightens it. Fares banked under budget buy
+a bigger water skin or a spare camel; sandstorms close marked
+passes on a telegraphed schedule. Pars are certified by an exact
+solver, and random-walk, straight-east and greedy bots fail every
+route. The release build is the playtested v0.5.0 presentation —
+journal menu over the live erg, neighbour step-price preview,
+water pips, floating cost labels — with no gameplay changes.
+
 ## v0.5.0 — The erg at dusk (M5 PEAK presentation)
 
 The presentation max-out. The menu journal now sits left while the
