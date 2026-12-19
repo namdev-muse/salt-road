@@ -1,4 +1,4 @@
-// The Salt Road v0.4.0 — headless render check: menu over the live
+// The Salt Road v0.5.0 — headless render check: menu over the live
 // erg, denial names itself, the solver line walks Route 1 to a Rank S
 // win through public keyboard inputs, journal chips answer by name, trade buys,
 // pause/settings/how screens, size-sweep screenshots, no console
@@ -24,7 +24,7 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Salt Road',
     (await page.locator('#screen-menu h1').innerText()).includes('Salt Road'));
-  check('hook reports v0.4.0', await page.evaluate(() => window.__saltroad.version) === '0.4.0');
+  check('hook reports v0.5.0', await page.evaluate(() => window.__saltroad.version) === '0.5.0');
   check('twelve route cards', await page.locator('.level-card').count() === 12);
   check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
@@ -53,9 +53,16 @@ try {
   check('edge denial names itself',
     (await page.locator('#toast-text').innerText()).includes('erg ends'));
   check('denial spent no step', (await state()).steps === 0);
-  await page.waitForTimeout(350);
-  check('toast visibly shown (M1 defect)', await page.evaluate(() =>
-    getComputedStyle(document.querySelector('#toast')).opacity === '1'));
+  check('neighbour cost preview shows legal steps (M5)',
+    (await state()).preview.length >= 2, JSON.stringify((await state()).preview));
+  check('water pips match capacity (M5)',
+    await page.locator('#water-pips .pip').count() === (await state()).capacity);
+  // same-turn check: under swiftshader load a real 2.6s toast can
+  // expire before a later evaluate round-trip returns
+  check('toast visibly shown (M1 defect)', await page.evaluate(() => {
+    document.querySelector('#chip-storm').click();
+    return getComputedStyle(document.querySelector('#toast')).opacity === '1';
+  }));
   await jsClick('#chip-storm');
   check('storm chip answers by name',
     (await page.locator('#toast-text').innerText()).includes('Sandstorm'));

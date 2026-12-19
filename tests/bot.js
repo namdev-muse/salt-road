@@ -1,4 +1,4 @@
-// The Salt Road v0.4.0 — bot gates: random-walk (0/500 seeded per
+// The Salt Road v0.5.0 — bot gates: random-walk (0/500 seeded per
 // route), no-input, straight-east and greedy-to-goal bots must all
 // fail; the solver line must win at par. One-strategy play never
 // delivers the salt — under laden load and storm schedules too.
