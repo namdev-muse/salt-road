@@ -1,4 +1,4 @@
-// The Salt Road v0.5.0 — headless render check: menu over the live
+// The Salt Road v1.0.0 — headless render check: menu over the live
 // erg, denial names itself, the solver line walks Route 1 to a Rank S
 // win through public keyboard inputs, journal chips answer by name, trade buys,
 // pause/settings/how screens, size-sweep screenshots, no console
@@ -24,7 +24,7 @@ try {
   check('menu renders', await page.locator('#screen-menu.open').count() === 1);
   check('title is The Salt Road',
     (await page.locator('#screen-menu h1').innerText()).includes('Salt Road'));
-  check('hook reports v0.5.0', await page.evaluate(() => window.__saltroad.version) === '0.5.0');
+  check('hook reports v1.0.0', await page.evaluate(() => window.__saltroad.version) === '1.0.0');
   check('twelve route cards', await page.locator('.level-card').count() === 12);
   check('three district headings', await page.locator('.district-label').count() === 3);
   check('menu fits 1280x720 without scrolling', await page.evaluate(() => {
