@@ -1,5 +1,26 @@
 # The Salt Road — devlog
 
+## v0.5.0 — The erg at dusk (M5 PEAK presentation)
+
+The presentation max-out. The menu journal now sits left while the
+live erg owns the right of frame: layered dune ridges, strata
+mesas, cloud bands and first stars over the sunset, a flock
+crossing the dusk. In play the board sits on a timber-and-rug
+plinth with corner lamps, framed clear of the journal; dunes are
+sculpted mounds with shaded slip faces (no more tents, no more
+white handles), tiles carry worn speckle and salt-crust cracks,
+towns gained annexes, awnings and hearth smoke, oases layered
+pools with reed rims and palms that crowd the north shore so they
+never hide the train, and the camels wear bridles, bells, plumes
+and tasselled blanket panels. Feedback answers in under a second:
+brass rings preview each neighbouring step's water price (never
+the route), floating labels name every drink, delivery and
+refill, dust bursts are coloured by event, the journal shows
+water as pips that redden when the skins run low, and the toast
+moved under the HUD where captures — and players — actually see
+it. Gameplay, pars and the sim are untouched; bots still fail
+all twelve.
+
 ## v0.4.0 — The depth systems bind (M4)
 
 The three sealed journal pages open. **Cargo load:** from Route 4
