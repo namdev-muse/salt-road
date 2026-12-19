@@ -6,7 +6,7 @@
 <title>The Salt Road — a desert caravan route puzzle</title>
 <meta name="description" content="The Salt Road: a 3D desert caravan puzzle. Step the camel train across the erg, spend water wisely, refill at oases, deliver salt to every town.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 <script type="importmap">
 {
   "imports": {
@@ -36,6 +36,8 @@
   <span class="pin pin-l" aria-hidden="true"></span><span class="pin pin-r" aria-hidden="true"></span>
   <p class="card-title">Caravan journal <span>deliver every town</span></p>
   <div id="card-rows"></div>
+  <div id="water-pips" aria-hidden="true"></div>
+  <div id="water-pips" aria-hidden="true"></div>
   <div class="chip-row">
     <button id="chip-load" class="chip" type="button">Cargo</button>
     <button id="chip-skin" class="chip buy-skin" type="button">Water skin +3 · 3 fares</button>
@@ -64,8 +66,9 @@
 
 <section id="screen-menu" class="screen open" aria-label="Main menu">
   <div class="journal-panel menu-panel">
-    <p class="eyebrow">A desert caravan route puzzle</p>
+    <p class="eyebrow">✦ &nbsp;A desert caravan route puzzle&nbsp; ✦</p>
     <h1>The <span>Salt Road</span></h1>
+    <p class="title-rule" aria-hidden="true">— ✦ —</p>
     <p class="lede">Salt from the pans, towns waiting across the erg, and only so much water in the skins. Step the camel train wisely — dunes drink double, oases refill, and the far caravanserai is farther than it looks.</p>
     <button id="btn-play" class="primary" type="button">Saddle the train</button>
     <div class="menu-row">
@@ -134,6 +137,6 @@
   </div>
 </section>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.5.0"></script>
 </body>
 </html>

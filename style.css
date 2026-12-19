@@ -1,4 +1,4 @@
-/* The Salt Road v0.4.0 — caravan journal / woven-rug UI kit.
+/* The Salt Road v0.5.0 — M5 PEAK presentation — caravan journal / woven-rug UI kit.
    Indigo, saffron, terracotta and parchment; custom-authored for
    this game, nothing that could be pasted into another unchanged. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,7 +39,7 @@ body {
 
 /* Journal card (stagecard) */
 #stagecard {
-  position: fixed; left: 16px; top: 84px; z-index: 5; width: 252px;
+  position: fixed; left: 14px; top: 82px; z-index: 5; width: 238px;
   background: linear-gradient(175deg, #f8ecd0, #eedcae);
   color: #4a2c1a; border: 2px solid #8a4b2a; border-radius: 4px;
   padding: 14px 16px 12px; box-shadow: 0 8px 28px rgba(20,8,20,.55);
@@ -51,20 +51,29 @@ body {
 .card-title { font-variant: small-caps; letter-spacing: .06em; font-size: 16px; border-bottom: 1px dashed #a4763e; padding-bottom: 6px; }
 .card-title span { display: block; font-size: 12px; color: #8a5a30; letter-spacing: .12em; }
 #card-rows { margin: 8px 0; font-size: 14.5px; line-height: 1.55; }
-#card-rows .row b { float: right; }
+#card-rows .row { display: flex; justify-content: space-between; gap: 10px; }
+#card-rows .row b { text-align: right; white-space: nowrap; }
+#water-pips { display: flex; gap: 3px; margin: 2px 0 8px; }
+#water-pips .pip { flex: 1; height: 9px; border-radius: 3px; background: rgba(74,44,26,.22);
+  border: 1px solid rgba(138,75,42,.55); }
+#water-pips .pip.full { background: linear-gradient(180deg, #3ec8b8, #1e7a8a); }
+#water-pips .pip.low { background: linear-gradient(180deg, #e86a4a, #b44a2a); }
+#hud-water.low { color: #b44a2a; animation: lowpulse 1s ease-in-out infinite; }
+@keyframes lowpulse { 50% { opacity: .55; } }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .chip {
   font-family: inherit; font-size: 12.5px; padding: 4px 9px; border-radius: 20px;
   border: 1.5px solid #8a4b2a; background: #f3e2ba; color: #6e3c1c; cursor: pointer;
 }
 .chip.owned { background: linear-gradient(180deg, #e8b45a, #d98a2b); color: #4a2c08; border-color: #8a5a18; font-weight: bold; }
-.chip:hover { background: #f9edca; }
+.chip:hover { background: #f9edca; transform: translateY(-1px); }
+.chip { transition: transform .1s, background .1s; }
 .hint { font-size: 13.5px; font-style: italic; color: #6e4522; line-height: 1.45; }
 
 /* Compass + restart */
 #yard { position: fixed; right: 18px; bottom: 44px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .compass {
-  display: grid; grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px 44px;
+  display: grid; grid-template-columns: 40px 40px 40px; grid-template-rows: 40px 40px 40px;
   background: radial-gradient(circle, rgba(246,232,201,.92), rgba(236,217,174,.88));
   border: 2px solid #8a4b2a; border-radius: 50%; padding: 8px;
   box-shadow: 0 8px 28px rgba(20,8,20,.5);
@@ -92,14 +101,17 @@ body {
   font-size: 13.5px; white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis;
 }
 .toast {
-  position: fixed; bottom: 108px; left: 50%; transform: translateX(-50%) translateY(8px);
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-8px);
   z-index: 12; background: linear-gradient(180deg, #54283e, #381a2c); color: #fdf2d8;
-  border: 2px solid #e8a13c; border-radius: 6px; padding: 11px 22px; font-size: 17px;
+  border: 2px solid #e8a13c; border-radius: 6px; padding: 11px 24px; font-size: 17.5px; font-weight: bold;
   box-shadow: 0 10px 32px rgba(15,5,20,.7), inset 0 0 0 2px rgba(232,161,60,.35);
   text-shadow: 0 1px 3px rgba(0,0,0,.6);
-  opacity: 0; pointer-events: none; transition: opacity .1s, transform .1s; max-width: 90vw; text-align: center;
+  opacity: 0; pointer-events: none; max-width: 90vw; text-align: center;
 }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); animation: toastpop .22s ease both; }
+@keyframes toastpop { 0% { transform: translateX(-50%) translateY(-8px) scale(.94); }
+  60% { transform: translateX(-50%) translateY(2px) scale(1.02); }
+  100% { transform: translateX(-50%) translateY(0) scale(1); } }
 
 /* Screens */
 .screen {
@@ -118,8 +130,11 @@ body {
   background-image: repeating-linear-gradient(0deg, transparent 0 26px, rgba(164,118,62,.13) 26px 27px),
     linear-gradient(175deg, #f8ecd0, #ecd9ae);
 }
-.menu-panel { width: min(660px, 94vw); padding: 18px 28px 14px; }
-.menu-panel h1 { font-size: 46px; margin: 4px 0 6px; }
+.menu-panel { width: min(612px, 94vw); padding: 16px 26px 12px; }
+#screen-menu { justify-content: flex-start; padding-left: 3.2vw;
+  background: linear-gradient(90deg, rgba(30,12,34,.42), rgba(30,12,34,.05) 62%, transparent); }
+.title-rule { color: #b44a2a; letter-spacing: .5em; margin: -2px 0 4px; font-size: 15px; }
+.menu-panel h1 { font-size: 52px; margin: 2px 0 2px; text-shadow: 0 2px 0 rgba(232,161,60,.55); }
 .menu-panel .lede { font-size: 15px; margin-bottom: 12px; }
 .menu-panel .primary { font-size: 17px; padding: 10px 30px; }
 .menu-panel .menu-row { margin-top: 10px; }
@@ -153,7 +168,9 @@ h2 { font-size: 32px; font-variant: small-caps; color: #5e2a18; margin-bottom: 1
   background: rgba(253,244,218,.8); border: 1.5px solid #a4763e; border-radius: 6px; color: #4a2c1a;
   position: relative;
 }
-.level-card:hover:not(:disabled) { background: #fdf4da; border-color: #b44a2a; }
+.level-card { transition: transform .12s, background .12s, border-color .12s, box-shadow .12s; }
+.level-card:hover:not(:disabled) { background: #fdf4da; border-color: #b44a2a;
+  transform: translateY(-2px); box-shadow: 0 5px 14px rgba(60,20,10,.35); }
 .level-card:disabled { opacity: .45; cursor: default; }
 .level-card .lc-name { font-size: 14px; font-weight: bold; display: block; }
 .level-card .lc-meta { font-size: 12.5px; color: #8a5a30; }

@@ -1,4 +1,4 @@
-// The Salt Road v0.4.0 — 3D desert caravan route puzzle.
+// The Salt Road v0.5.0 — M5 PEAK presentation pass — 3D desert caravan route puzzle.
 // Step the camel train across the erg: water is the budget, dunes
 // drink double, oases refill, every town must receive its salt
 // before the caravanserai. Pure sim lives in physics.js.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, W, H, LEVELS, levelById, cellKind, createState, move,
   rankFor, scoreFor, faresFor, key, PRICES, stormClosed,
-} from './physics.js?v=0.4.0'; // cache-bust: Pages/CDN must not serve a stale sim
+} from './physics.js?v=0.5.0'; // cache-bust: Pages/CDN must not serve a stale sim
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -20,7 +20,7 @@ const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -33,23 +33,56 @@ renderer.domElement.addEventListener('webglcontextrestored', () => { paused = fa
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xe8a56b, 26, 70);
-function setSky(stops) { // district gradient: zenith to horizon
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+function setSky(stops) { // district gradient: zenith to horizon, cloud bands, first stars
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, 256);
+  const grad = g.createLinearGradient(0, 0, 0, 512);
   const at = [0, 0.42, 0.68, 0.85, 1];
   stops.forEach((col, i) => grad.addColorStop(at[i], col));
-  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  g.fillStyle = grad; g.fillRect(0, 0, 1024, 512);
+  let seed = 987654;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 70; i++) { // early stars in the indigo zenith
+    g.fillStyle = `rgba(253,244,218,${0.18 + rnd() * 0.45})`;
+    const y = rnd() * 150;
+    g.globalAlpha = 1 - y / 170;
+    g.beginPath(); g.arc(rnd() * 1024, y, 0.7 + rnd() * 1.3, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 15; i++) { // long dusk cloud bands, lit from below
+    const y = 190 + rnd() * 190, w = 180 + rnd() * 420, x = rnd() * 900;
+    g.fillStyle = i % 3 ? 'rgba(90,42,72,.30)' : 'rgba(247,196,120,.34)';
+    g.beginPath(); g.ellipse(x, y, w / 2, 5 + rnd() * 9, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(253,220,170,.20)';
+    g.beginPath(); g.ellipse(x, y + 7, w / 2.4, 3.5, 0, 0, 7); g.fill();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (scene.background) scene.background.dispose();
   scene.background = tex;
 }
-const camera = new THREE.PerspectiveCamera(44, innerWidth / innerHeight, 0.1, 160);
-const CAM_PLAY = new THREE.Vector3(0, 10.2, 13.2);
-const camScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 2.2 : 1); // portrait: whole erg fits, never cropped
-const CAM_LOOK = new THREE.Vector3(0, 0, -0.6);
-camera.position.copy(CAM_PLAY).multiplyScalar(camScale());
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 180);
+const CAM_PLAY = new THREE.Vector3(-1.45, 7.9, 11.9);
+const camScale = () => (camera.aspect < 1 ? 1 + (1 - camera.aspect) * 2.35 : 1); // portrait: whole erg fits, never cropped
+// portrait centres the board (the desktop journal offset would crop
+// the east edge); only distance scales, never the lateral offset
+const camPosFor = (m) => {
+  const base = (m === 'menu' ? CAM_MENU : CAM_PLAY).clone();
+  const sc = camScale();
+  base.y *= sc; base.z *= sc;
+  if (camera.aspect < 1) base.x = m === 'menu' ? -1.2 : 0;
+  return base;
+};
+const camLookFor = (m) => {
+  const look = (m === 'menu' ? CAM_MENU_LOOK : CAM_LOOK).clone();
+  if (camera.aspect < 1) look.x = m === 'menu' ? 0.4 : 0;
+  return look;
+};
+const CAM_LOOK = new THREE.Vector3(-1.45, -0.1, -1.3);
+const CAM_MENU = new THREE.Vector3(-4.6, 5.4, 13.6);
+const CAM_MENU_LOOK = new THREE.Vector3(2.0, 0.5, -2.2);
+const camLook = CAM_MENU_LOOK.clone();
+camera.position.copy(camPosFor('menu'));
 camera.lookAt(CAM_LOOK);
 
 const hemi = new THREE.HemisphereLight(0xf2c48d, 0x6e3a4a, 1.05);
@@ -57,19 +90,34 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffc98a, 2.4);
 sun.position.set(-14, 10, 6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1536, 1536);
 sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
 sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
 scene.add(sun);
 const fill = new THREE.PointLight(0x7a5aa8, 18, 40);
 fill.position.set(10, 6, 8);
 scene.add(fill);
+const rim = new THREE.DirectionalLight(0x8a7ad9, 0.85); // indigo dusk rim from the east
+rim.position.set(16, 5, -10);
+scene.add(rim);
 // low sun disc on the horizon
 const sunDisc = new THREE.Mesh(
   new THREE.CircleGeometry(2.6, 40),
   new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false }));
 sunDisc.position.set(-17, 3.4, -34);
 scene.add(sunDisc);
+const haloTexC = document.createElement('canvas'); haloTexC.width = haloTexC.height = 128;
+{ const g = haloTexC.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,217,160,.85)');
+  grad.addColorStop(0.35, 'rgba(242,169,92,.38)');
+  grad.addColorStop(1, 'rgba(242,169,92,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128); }
+const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(haloTexC), transparent: true, depthWrite: false, fog: false }));
+sunHalo.scale.setScalar(17);
+sunHalo.position.copy(sunDisc.position);
+scene.add(sunHalo);
 
 // ---------- procedural textures ----------
 let texSeed = 424242;
@@ -97,7 +145,7 @@ function sandTexture(base, rippleDark, rippleLight, speckles) {
     g.fillStyle = base; g.fillRect(0, 0, s, s);
     for (let i = 0; i < 26; i++) { // wind ripples
       g.strokeStyle = i % 2 ? rippleDark : rippleLight;
-      g.lineWidth = 2 + trnd() * 3; g.beginPath();
+      g.lineWidth = 1.2 + trnd() * 2; g.beginPath();
       const y = trnd() * s;
       g.moveTo(0, y);
       g.bezierCurveTo(s * .3, y + 8 - trnd() * 16, s * .7, y + 8 - trnd() * 16, s, y);
@@ -108,14 +156,34 @@ function sandTexture(base, rippleDark, rippleLight, speckles) {
 }
 // One sand per district: sunset erg, red hamada gravel, white salt pan.
 const SAND_TEX = {
-  'The Shallow Erg': sandTexture('#e0a05c', 'rgba(180,110,55,.5)', 'rgba(247,196,120,.55)',
+  'The Shallow Erg': sandTexture('#e0a05c', 'rgba(180,110,55,.30)', 'rgba(247,196,120,.34)',
     ['#c9853f', '#f2bc78', '#a96a30']),
-  'The Red Hamada': sandTexture('#c97e52', 'rgba(156,82,48,.45)', 'rgba(240,176,120,.5)',
+  'The Red Hamada': sandTexture('#c97e52', 'rgba(156,82,48,.28)', 'rgba(240,176,120,.32)',
     ['#a85e38', '#e09a66', '#8a4c2e']),
-  'The White Pan': sandTexture('#efe0c0', 'rgba(196,170,128,.5)', 'rgba(255,250,236,.65)',
+  'The White Pan': sandTexture('#efe0c0', 'rgba(196,170,128,.30)', 'rgba(255,250,236,.4)',
     ['#dcc498', '#fdf6e0', '#c8ae7e']),
 };
 const sandTex = SAND_TEX['The Shallow Erg'];
+function tileTexture(base, speckles, crack) {
+  return makeTexture(256, (g, s) => {
+    g.fillStyle = base; g.fillRect(0, 0, s, s);
+    speckle(g, s, 1100, speckles, 1.8);
+    if (crack) { // salt-crust cracks
+      g.strokeStyle = 'rgba(164,138,96,.5)'; g.lineWidth = 1.6;
+      for (let i = 0; i < 7; i++) {
+        g.beginPath(); let x = trnd() * s, y = trnd() * s; g.moveTo(x, y);
+        for (let j = 0; j < 4; j++) { x += (trnd() - .5) * 90; y += (trnd() - .5) * 90; g.lineTo(x, y); }
+        g.stroke();
+      }
+    }
+    g.strokeStyle = 'rgba(120,72,36,.35)'; g.lineWidth = 7; g.strokeRect(0, 0, s, s);
+  });
+}
+const TILE_TEX = {
+  'The Shallow Erg': tileTexture('#e6ac68', ['#d19650', '#f2c484', '#b97e3e'], false),
+  'The Red Hamada': tileTexture('#d2925e', ['#b97646', '#e8ac76', '#9a5e36'], false),
+  'The White Pan': tileTexture('#f2e4c4', ['#e2cda2', '#fdf6e0', '#cdb088'], true),
+};
 const rockTex = makeTexture(256, (g, s) => {
   g.fillStyle = '#8a5a48'; g.fillRect(0, 0, s, s);
   for (let i = 0; i < 9; i++) { // strata
@@ -126,6 +194,12 @@ const rockTex = makeTexture(256, (g, s) => {
 });
 const plasterTex = makeTexture(256, (g, s) => {
   g.fillStyle = '#f0dcb2'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(164,118,62,.4)'; g.lineWidth = 2;
+  for (let y = 0; y <= s; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke(); }
+  for (let row = 0; row < 8; row++)
+    for (let x = (row % 2) * 32; x <= s; x += 64) {
+      g.beginPath(); g.moveTo(x, row * 32); g.lineTo(x, row * 32 + 32); g.stroke();
+    }
   speckle(g, s, 420, ['#e2c892', '#f8ecc8', '#cfa870']);
 });
 const rugTex = makeTexture(128, (g, s) => { // woven saddle blanket
@@ -136,15 +210,23 @@ const rugTex = makeTexture(128, (g, s) => { // woven saddle blanket
     g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-3, -3, 6, 6); g.restore();
   }
 });
+const tileTex = TILE_TEX['The Shallow Erg'];
 const M = {
-  sand: new THREE.MeshStandardMaterial({ map: sandTex, roughness: 1 }),
-  dune: new THREE.MeshStandardMaterial({ map: sandTex, color: 0xf7c078, roughness: 1 }),
-  sandAlt: new THREE.MeshStandardMaterial({ map: sandTex, color: 0xfdf3e2, roughness: 1 }),
-  rock: new THREE.MeshStandardMaterial({ map: rockTex, roughness: .95, flatShading: true }),
-  plaster: new THREE.MeshStandardMaterial({ map: plasterTex, roughness: .9 }),
+  sand: new THREE.MeshStandardMaterial({ map: sandTex, bumpMap: sandTex, bumpScale: .18, roughness: 1 }),
+  tile: new THREE.MeshStandardMaterial({ map: tileTex, bumpMap: tileTex, bumpScale: .12, roughness: 1 }),
+  tileAlt: new THREE.MeshStandardMaterial({ map: tileTex, bumpMap: tileTex, bumpScale: .12, color: 0xf3e2c2, roughness: 1 }),
+  dune: new THREE.MeshStandardMaterial({ map: tileTex, bumpMap: tileTex, bumpScale: .15, color: 0xecc08a, roughness: 1 }),
+  duneCrest: new THREE.MeshStandardMaterial({ color: 0xf2cf96, roughness: 1 }),
+  duneShade: new THREE.MeshStandardMaterial({ map: tileTex, color: 0xd8ae82, roughness: 1 }),
+  sandAlt: new THREE.MeshStandardMaterial({ map: sandTex, bumpMap: sandTex, bumpScale: .18, color: 0xfdf3e2, roughness: 1 }),
+  rock: new THREE.MeshStandardMaterial({ map: rockTex, bumpMap: rockTex, bumpScale: 1.2, roughness: .95, flatShading: true }),
+  plaster: new THREE.MeshStandardMaterial({ map: plasterTex, bumpMap: plasterTex, bumpScale: .5, roughness: .9 }),
+  darkTimber: new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: .95 }),
+  teal: new THREE.MeshStandardMaterial({ color: 0x2a7a8a, roughness: .38, metalness: .22 }),
+  eye: new THREE.MeshStandardMaterial({ color: 0x241408, roughness: .35 }),
   terracotta: new THREE.MeshStandardMaterial({ color: 0xb44a2a, roughness: .85 }),
   timber: new THREE.MeshStandardMaterial({ color: 0x6e4526, roughness: .9 }),
-  palm: new THREE.MeshStandardMaterial({ color: 0x3e7a4a, roughness: .9, flatShading: true }),
+  palm: new THREE.MeshStandardMaterial({ color: 0x4a7d4e, roughness: .9, flatShading: true }),
   trunk: new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 1 }),
   water: new THREE.MeshStandardMaterial({ color: 0x2a8aa8, roughness: .15, metalness: .1, emissive: 0x0e3a4a }),
   camel: new THREE.MeshStandardMaterial({ color: 0xc99a5e, roughness: .95 }),
@@ -174,8 +256,8 @@ const THEMES = {
     sky: ['#2e2456', '#7a3a5e', '#d96f3c', '#f2a95c', '#f7c873'],
     fog: 0xe8a56b, hemiSky: 0xf2c48d, hemiGround: 0x6e3a4a, hemiInt: 1.05,
     sun: 0xffc98a, sunInt: 2.4, sunPos: [-14, 10, 6],
-    disc: 0xffd9a0, discPos: [-17, 3.4, -34], discScale: 1,
-    dune: 0xf7c078, sandAlt: 0xfdf3e2, mesa: 0x9a5a52, rock: 0xffffff,
+    disc: 0xffd9a0, discPos: [-13.5, 3.1, -30], discScale: 1,
+    dune: 0xecc08a, sandAlt: 0xfdf3e2, mesa: 0x9a5a52, rock: 0xffffff,
     water: 0x2a8aa8, plaster: 0xffffff,
   },
   'The Red Hamada': {
@@ -183,7 +265,7 @@ const THEMES = {
     fog: 0xd08a62, hemiSky: 0xf0b088, hemiGround: 0x5e3040, hemiInt: 1.0,
     sun: 0xffa868, sunInt: 2.2, sunPos: [-16, 7, 4],
     disc: 0xffb478, discPos: [-19, 2.2, -34], discScale: 1.35,
-    dune: 0xf0b078, sandAlt: 0xf5d8b0, mesa: 0x8a463c, rock: 0xe0a078,
+    dune: 0xf2c9a0, sandAlt: 0xf5d8b0, mesa: 0x8a463c, rock: 0xe0a078,
     water: 0x1e7a8a, plaster: 0xf0d0b0,
   },
   'The White Pan': {
@@ -191,7 +273,7 @@ const THEMES = {
     fog: 0xe8d8b0, hemiSky: 0xf7e8c8, hemiGround: 0x7a8a8a, hemiInt: 1.15,
     sun: 0xfff0c8, sunInt: 2.5, sunPos: [14, 12, 6],
     disc: 0xfff2cc, discPos: [18, 4.5, -34], discScale: 0.85,
-    dune: 0xfffaf0, sandAlt: 0xfdf6e2, mesa: 0xa88a7a, rock: 0xc8b8a8,
+    dune: 0xe3bd8e, sandAlt: 0xfdf6e2, mesa: 0xa88a7a, rock: 0xc8b8a8,
     water: 0x2a9ab8, plaster: 0xffffff,
   },
 };
@@ -209,8 +291,12 @@ function applyTheme(district) {
   sunDisc.material.color.setHex(t.disc);
   sunDisc.position.set(...t.discPos);
   sunDisc.scale.setScalar(t.discScale);
+  sunHalo.position.copy(sunDisc.position);
+  sunHalo.scale.setScalar(17 * t.discScale);
   const tex = SAND_TEX[district] || sandTex;
-  for (const m of [M.sand, M.dune, M.sandAlt]) { m.map = tex; m.needsUpdate = true; }
+  for (const m of [M.sand, M.sandAlt]) { m.map = tex; m.bumpMap = tex; m.needsUpdate = true; }
+  const tTex = TILE_TEX[district] || tileTex;
+  for (const m of [M.tile, M.tileAlt, M.dune, M.duneShade]) { m.map = tTex; m.bumpMap = tTex; m.needsUpdate = true; }
   M.dune.color.setHex(t.dune); M.sandAlt.color.setHex(t.sandAlt);
   M.mesa.color.setHex(t.mesa); M.rock.color.setHex(t.rock);
   M.water.color.setHex(t.water); M.plaster.color.setHex(t.plaster);
@@ -219,7 +305,7 @@ function applyTheme(district) {
 // ---------- world dressing ----------
 const erg = new THREE.Group(); scene.add(erg);
 { // sculpted sand sheet under and beyond the grid
-  const geo = new THREE.PlaneGeometry(90, 60, 72, 48);
+  const geo = new THREE.PlaneGeometry(90, 60, 48, 32);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i);
@@ -233,33 +319,90 @@ const erg = new THREE.Group(); scene.add(erg);
   sheet.receiveShadow = true;
   erg.add(sheet);
 }
-// distant mesas + dune ridges
-for (const [x, z, w, h] of [[-26, -34, 15, 3.6], [2, -38, 20, 4.6], [27, -32, 13, 3.2], [-34, -20, 11, 2.6], [34, -18, 11, 2.4]]) {
-  const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * .62, w, h, 7), M.mesa);
-  mesa.position.set(x, h / 2 - .4, z); mesa.rotation.y = dress() * 3;
+// distant mesas with strata bands and pale caps, midground dune
+// ridges, and low foreground lips — three background layers
+for (const [x, z, w, h] of [[-23, -30, 13, 3.9], [1, -34, 18, 5.0], [24, -29, 12, 3.6], [-32, -18, 10, 2.7], [32, -16, 10, 2.5]]) {
+  const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * .6, w, h, 8), M.mesa);
+  mesa.position.set(x, h / 2 - .5, z); mesa.rotation.y = dress() * 3;
   erg.add(mesa);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(w * .62, w * .64, .34, 8), M.duneCrest);
+  cap.position.set(x, h - .42, z); cap.rotation.y = mesa.rotation.y;
+  erg.add(cap);
+  for (let i = 1; i <= 2; i++) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(w * (.62 + i * .13), w * (.66 + i * .13), .22, 8), M.rock);
+    band.position.set(x, h * i / 3 - .4, z); band.rotation.y = mesa.rotation.y;
+    erg.add(band);
+  }
 }
+for (const [x, z, sx, sz, ry] of [[-14, -13, 11, 3.4, .3], [13, -14, 12, 3.8, -.25], [0, -17, 16, 4.4, .08],
+                                  [-13, 9.5, 10, 3.2, -.4], [14, 10, 11, 3.4, .35]]) {
+  const ridge = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), M.dune);
+  ridge.scale.set(sx, 1.15, sz); ridge.position.set(x, -0.75, z); ridge.rotation.y = ry;
+  ridge.receiveShadow = true;
+  erg.add(ridge);
+}
+// a small flock crossing the dusk, wings flapping (animated in frame)
+const birds = new THREE.Group();
+for (let i = 0; i < 7; i++) {
+  const bird = new THREE.Group();
+  const wingMat = new THREE.MeshBasicMaterial({ color: 0x2e1c34, side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.PlaneGeometry(.55, .16), wingMat);
+    wing.position.x = side * .27;
+    const pivot = new THREE.Group(); pivot.add(wing);
+    pivot.userData.side = side;
+    bird.add(pivot);
+  }
+  bird.position.set((i % 3 - 1) * 1.5 - Math.floor(i / 3) * .8, Math.floor(i / 3) * .45, Math.floor(i / 3) * 1.1);
+  bird.userData.phase = i * .9;
+  birds.add(bird);
+}
+birds.position.set(-16, 7.5, -24);
+scene.add(birds);
 // grid cells: low sand tiles, dune mounds rise, subtle checker of tone
 const cellGroup = new THREE.Group(); scene.add(cellGroup);
-let townMeshes = new Map(), oasisMeshes = [], stormMeshes = [];
+let townMeshes = new Map(), oasisMeshes = [], stormMeshes = [], palmTops = [], smokePuffs = [];
 function buildCells(level) {
   applyTheme(level.district);
-  cellGroup.clear(); townMeshes = new Map(); oasisMeshes = []; stormMeshes = [];
+  cellGroup.clear(); townMeshes = new Map(); oasisMeshes = []; stormMeshes = []; palmTops = []; smokePuffs = [];
+  { // authored board plinth: dark timber frame, woven rug edge, lamp posts
+    const base = box(W + .75, .34, H + .75, M.darkTimber, 0, -0.3, 0);
+    base.castShadow = false;
+    cellGroup.add(base);
+    const rugEdge = box(W + .8, .09, .3, M.rug, 0, -0.16, (H + .75) / 2 - .02);
+    const rugEdgeN = box(W + .8, .09, .3, M.rug, 0, -0.16, -(H + .75) / 2 + .02);
+    cellGroup.add(rugEdge, rugEdgeN);
+    for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, 1.05, 7), M.timber);
+      post.position.set(cx * (W / 2 + .32), .32, cz * (H / 2 + .32));
+      post.castShadow = true;
+      const lampBall = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), M.lamp);
+      lampBall.position.set(post.position.x, .95, post.position.z);
+      const capCone = new THREE.Mesh(new THREE.ConeGeometry(.19, .16, 8), M.terracotta);
+      capCone.position.set(post.position.x, 1.12, post.position.z);
+      cellGroup.add(post, lampBall, capCone);
+    }
+  }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const kind = cellKind(level, x, y);
     const p = cellToWorld(x, y);
-    const tile = box(0.97, 0.18, 0.97, M.sand, p.x, -0.09, p.z);
-    tile.material = (x + y) % 2 ? M.sand : M.sandAlt;
+    const tile = box(0.96, 0.22, 0.96, M.sand, p.x, -0.11, p.z);
+    tile.material = (x + y) % 2 ? M.tile : M.tileAlt;
     tile.castShadow = false;
     cellGroup.add(tile);
     if (kind === 'dune') {
-      const mound = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.55, 9), M.dune);
-      mound.position.set(p.x, 0.24, p.z); mound.rotation.y = dress() * 3;
+      // sculpted dune: elongated windward mound, shaded slip face,
+      // a pale crest line lying along the top — never a tent cone
+      const duneGrp = new THREE.Group(); duneGrp.position.copy(p);
+      duneGrp.rotation.y = (Math.floor(dress() * 4) * Math.PI / 2) + (dress() - .5) * .5;
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(.58, 14, 10), M.dune);
+      mound.scale.set(1.12, .44, .88); mound.position.y = -.05;
       mound.castShadow = mound.receiveShadow = true;
-      cellGroup.add(mound);
-      const crest = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 6, 14, Math.PI), M.salt);
-      crest.position.set(p.x, 0.5, p.z); crest.rotation.set(0, dress() * 3, 0);
-      cellGroup.add(crest);
+      const slip = new THREE.Mesh(new THREE.SphereGeometry(.5, 14, 10), M.duneShade);
+      slip.scale.set(.9, .3, .62); slip.position.set(.18, -.02, .16);
+      slip.castShadow = true;
+      duneGrp.add(mound, slip);
+      cellGroup.add(duneGrp);
     }
     if (kind === 'rock') {
       const n = 2 + Math.floor(dress() * 2);
@@ -302,6 +445,7 @@ function buildCells(level) {
   for (let i = 0; i < 46; i++) {
     const x = (dress() - .5) * 34, z = (dress() - .5) * 22 - 2;
     if (Math.abs(x) < 6.4 && Math.abs(z) < 4.4) continue;
+    if (z > 6.2) continue; // keep the foreground lip clean
     if (level.district === 'The Red Hamada' && dress() > 0.45) {
       const spire = new THREE.Mesh(new THREE.ConeGeometry(0.42 + dress() * 0.35, 0.8 + dress() * 1.1, 6), M.rock);
       spire.position.set(x, spire.geometry.parameters.height / 2 - 0.1, z);
@@ -353,54 +497,115 @@ function palm(x, z, s = 1, lean = 0.16) {
     frond.castShadow = true;
     top.add(frond);
   }
+  for (let i = 0; i < 5; i++) { // date clusters
+    const date = new THREE.Mesh(new THREE.SphereGeometry(.045, 7, 6),
+      new THREE.MeshStandardMaterial({ color: 0xe87a2e, roughness: .7 }));
+    const a = i / 5 * Math.PI * 2;
+    date.position.set(Math.cos(a) * .14, -0.08, Math.sin(a) * .14);
+    top.add(date);
+  }
+  palmTops.push(top);
   g.add(top); g.position.set(x, 0, z); g.scale.setScalar(s);
   return g;
 }
 function buildOasis(p) {
   const g = new THREE.Group(); g.position.copy(p);
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.42, 22), M.water);
-  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03; pool.receiveShadow = true;
-  g.add(pool);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.05, 7, 22), M.dune);
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.02;
+  const deep = new THREE.Mesh(new THREE.CircleGeometry(0.46, 24),
+    new THREE.MeshStandardMaterial({ color: 0x144a5e, roughness: .25 }));
+  deep.rotation.x = -Math.PI / 2; deep.position.y = 0.02;
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(0.4, 24), M.water);
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.035; pool.receiveShadow = true;
+  const glint = new THREE.Mesh(new THREE.CircleGeometry(0.16, 18),
+    new THREE.MeshBasicMaterial({ color: 0xbfe8e0, transparent: true, opacity: .55 }));
+  glint.rotation.x = -Math.PI / 2; glint.position.set(-.1, 0.045, -.08); glint.scale.set(1.4, .7, 1);
+  g.add(deep, pool, glint);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.055, 7, 24), M.duneShade);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.02; rim.castShadow = true;
   g.add(rim);
-  g.add(palm(-0.34, -0.3, 1, 0.2), palm(0.36, -0.26, 0.8, -0.24), palm(0.3, 0.34, 0.62, -0.12));
+  for (let i = 0; i < 7; i++) { // reed tufts + shore stones
+    const a = i / 7 * Math.PI * 2 + .4;
+    const reed = new THREE.Mesh(new THREE.ConeGeometry(.05, .3, 5), M.palm);
+    reed.position.set(Math.cos(a) * .48, .13, Math.sin(a) * .48);
+    reed.rotation.set(Math.sin(a) * .3, 0, -Math.cos(a) * .3);
+    reed.castShadow = true;
+    g.add(reed);
+  }
+  // palms crowd the north shore so they never hide the train's cell
+  g.add(palm(-0.36, -0.36, 0.78, 0.22), palm(0.34, -0.38, 0.62, -0.26), palm(0.02, -0.44, 0.48, 0.1));
   oasisMeshes.push(pool);
   return g;
 }
 function buildTown(p) {
   const g = new THREE.Group(); g.position.copy(p);
-  const house = box(0.58, 0.52, 0.52, M.plaster, -0.12, 0.26, -0.14);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.34, 4), M.terracotta);
-  roof.position.set(-0.12, 0.69, -0.14); roof.rotation.y = Math.PI / 4;
+  const house = box(0.56, 0.54, 0.5, M.plaster, -0.14, 0.27, -0.16);
+  const annex = box(0.34, 0.36, 0.36, M.plaster, 0.26, 0.18, -0.24);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.47, 0.36, 4), M.terracotta);
+  roof.position.set(-0.14, 0.72, -0.16); roof.rotation.y = Math.PI / 4;
   roof.castShadow = true;
-  const door = box(0.16, 0.3, 0.03, M.timber, -0.12, 0.15, 0.135);
-  const win = box(0.13, 0.13, 0.03, M.lamp, 0.06, 0.36, 0.135);
-  const tent = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.44, 8), M.rug);
-  tent.position.set(0.3, 0.22, 0.24); tent.castShadow = true;
-  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.9, 6), M.timber);
-  flagPole.position.set(0.34, 0.45, -0.32);
-  const flag = box(0.26, 0.15, 0.015, M.terracotta, 0.48, 0.8, -0.32);
-  const saltPile = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.2, 9), M.salt);
-  saltPile.position.set(0.28, 0.1, -0.05); saltPile.castShadow = true;
+  const roof2 = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.24, 4), M.terracotta);
+  roof2.position.set(0.26, 0.48, -0.24); roof2.rotation.y = Math.PI / 4;
+  roof2.castShadow = true;
+  const door = box(0.16, 0.32, 0.03, M.timber, -0.14, 0.16, 0.105);
+  const awning = box(0.34, 0.03, 0.2, M.rug, -0.14, 0.42, 0.17);
+  awning.rotation.x = 0.35;
+  const win = box(0.13, 0.13, 0.03, M.lamp, 0.05, 0.38, 0.105);
+  const chimney = box(0.09, 0.22, 0.09, M.rock, -0.3, 0.72, -0.28);
+  for (let i = 0; i < 3; i++) { // hearth smoke, animated in frame
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xf3e5c8, transparent: true, opacity: .3, depthWrite: false }));
+    puff.position.set(p.x - 0.3, 0.9 + i * .22, p.z - 0.28);
+    puff.userData = { baseX: p.x - 0.3, baseZ: p.z - 0.28, phase: i / 3 };
+    smokePuffs.push(puff);
+    cellGroup.add(puff);
+  }
+  const tent = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.42, 8), M.rug);
+  tent.position.set(0.32, 0.21, 0.26); tent.castShadow = true;
+  const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.05, 6), M.timber);
+  flagPole.position.set(0.38, 0.52, -0.34);
+  const flag = box(0.3, 0.17, 0.015, M.terracotta, 0.54, 0.94, -0.34);
+  // ground ring: terracotta while waiting, brass once salted
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.028, 6, 26), M.terracotta);
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
+  const saltPile = new THREE.Group();
+  const pileMain = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.26, 10), M.salt);
+  pileMain.position.y = 0.13; pileMain.castShadow = true;
+  const pileSide = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.17, 9), M.salt);
+  pileSide.position.set(0.2, 0.08, 0.1); pileSide.castShadow = true;
+  const sack = box(0.18, 0.2, 0.12, M.saltAlt, -0.2, 0.1, 0.12);
+  saltPile.add(pileMain, pileSide, sack);
+  saltPile.position.set(0.14, 0, 0.3);
   saltPile.visible = false; // appears once delivered
-  g.add(house, roof, door, win, tent, flagPole, flag, saltPile);
-  g.userData = { flag, saltPile, win };
+  g.add(house, annex, roof, roof2, door, awning, win, chimney, tent, flagPole, flag, ring, saltPile);
+  g.userData = { flag, saltPile, win, ring };
   return g;
 }
 function buildCaravanserai(p) {
   const g = new THREE.Group(); g.position.copy(p);
-  const wallL = box(0.2, 0.95, 0.24, M.plaster, -0.34, 0.47, 0);
-  const wallR = box(0.2, 0.95, 0.24, M.plaster, 0.34, 0.47, 0);
-  const lintel = box(0.95, 0.22, 0.28, M.terracotta, 0, 1.04, 0);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x2a7a8a, roughness: .4, metalness: .25 }));
-  dome.position.y = 1.15; dome.castShadow = true;
-  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), M.brass);
-  finial.position.y = 1.5;
-  const lampL = box(0.09, 0.13, 0.09, M.lamp, -0.34, 0.72, 0.17);
-  const lampR = box(0.09, 0.13, 0.09, M.lamp, 0.34, 0.72, 0.17);
-  g.add(wallL, wallR, lintel, dome, finial, lampL, lampR);
+  const wallL = box(0.22, 1.0, 0.26, M.plaster, -0.36, 0.5, 0);
+  const wallR = box(0.22, 1.0, 0.26, M.plaster, 0.36, 0.5, 0);
+  const lintel = box(1.0, 0.24, 0.3, M.terracotta, 0, 1.1, 0);
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 20, Math.PI), M.brass);
+  arch.position.set(0, 0.68, 0.16);
+  const bannerL = box(0.16, 0.42, 0.02, M.rug, -0.36, 0.62, 0.16);
+  const bannerR = box(0.16, 0.42, 0.02, M.rug, 0.36, 0.62, 0.16);
+  const step1 = box(0.8, 0.09, 0.34, M.plaster, 0, 0.045, 0.24);
+  const step2 = box(0.64, 0.09, 0.26, M.saltAlt, 0, 0.13, 0.18);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.teal);
+  dome.position.y = 1.22; dome.castShadow = true;
+  for (let i = 0; i < 4; i++) { // dome ribs
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.014, 5, 20, Math.PI), M.brass);
+    rib.position.y = 1.22; rib.rotation.y = i * Math.PI / 4;
+    g.add(rib);
+  }
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M.brass);
+  finial.position.y = 1.6;
+  const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 6, 18, Math.PI * 1.4), M.brass);
+  crescent.position.y = 1.72; crescent.rotation.z = Math.PI * .8;
+  const lampL = box(0.1, 0.15, 0.1, M.lamp, -0.36, 0.86, 0.18);
+  const lampR = box(0.1, 0.15, 0.1, M.lamp, 0.36, 0.86, 0.18);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.03, 6, 26), M.brass);
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.03;
+  g.add(wallL, wallR, lintel, arch, bannerL, bannerR, step1, step2, dome, finial, crescent, lampL, lampR, ring);
   return g;
 }
 function buildSaltPans(p) {
@@ -433,8 +638,31 @@ function buildCamel(scale = 1, blanket = true) {
   const earL = box(0.05, 0.1, 0.04, M.camelDark, 0.44, 1.2, 0.08);
   const earR = box(0.05, 0.1, 0.04, M.camelDark, 0.44, 1.2, -0.08);
   g.add(body, hump, neck, head, muzzle, earL, earR);
+  for (const sz of [0.085, -0.085]) { // eyes + bridle straps
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), M.eye);
+    eye.position.set(0.6, 1.13, sz);
+    g.add(eye);
+  }
+  const bridle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.016, 6, 14), M.terracotta);
+  bridle.position.set(0.66, 1.05, 0); bridle.rotation.y = Math.PI / 2;
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 9, 7), M.brass);
+  bell.position.set(0.42, 0.72, 0);
+  const plume = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 7), M.terracotta);
+  plume.position.set(0.46, 1.3, 0); plume.rotation.z = -0.35;
+  g.add(bridle, bell, plume);
   if (blanket) {
     const rug = box(0.44, 0.05, 0.44, M.rug, -0.02, 0.92, 0);
+    for (const sz of [0.24, -0.24]) { // hanging blanket panels + tassels
+      const panel = box(0.4, 0.3, 0.025, M.rug, -0.02, 0.72, sz);
+      panel.rotation.x = sz > 0 ? 0.1 : -0.1;
+      g.add(panel);
+      for (let i = 0; i < 4; i++) {
+        const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 6), M.brass);
+        tassel.position.set(-0.18 + i * 0.11, 0.53, sz * 1.04);
+        tassel.rotation.x = Math.PI;
+        g.add(tassel);
+      }
+    }
     const sackL = box(0.24, 0.26, 0.13, M.salt, -0.02, 0.72, 0.24);
     const sackR = box(0.24, 0.26, 0.13, M.salt, -0.02, 0.72, -0.24);
     const skin = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8),
@@ -462,7 +690,7 @@ function buildCamel(scale = 1, blanket = true) {
   return g;
 }
 const train = new THREE.Group(); scene.add(train);
-const camels = [buildCamel(1.08), buildCamel(0.96), buildCamel(0.84, false), buildCamel(0.9, false)];
+const camels = [buildCamel(1.16), buildCamel(1.03), buildCamel(0.9, false), buildCamel(0.97, false)];
 camels.forEach((c, i) => { c.position.x = -i * 0.85; train.add(c); });
 camels[3].visible = false; // the spare camel, bought with fares
 // lead rope
@@ -485,19 +713,41 @@ function addFootprints(p, dirAngle) {
 // dust particles
 const P_N = 360;
 const pPos = new Float32Array(P_N * 3), pVel = new Float32Array(P_N * 3), pLife = new Float32Array(P_N);
+const pCol = new Float32Array(P_N * 3);
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
 const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({
-  color: 0xf2c48d, size: 0.07, transparent: true, opacity: 0.75, depthWrite: false }));
+  size: 0.085, transparent: true, opacity: 0.85, depthWrite: false, vertexColors: true }));
 scene.add(particles);
 let pCursor = 0;
-function dust(at, n = 18, power = 1) {
+const _pc = new THREE.Color();
+function dust(at, n = 18, power = 1, color = 0xf2c48d) {
+  _pc.setHex(color);
   for (let i = 0; i < n; i++) {
     const j = pCursor; pCursor = (pCursor + 1) % P_N;
-    pPos.set([at.x, at.y + 0.08, at.z], j * 3);
-    pVel.set([(Math.random() - .5) * .9 * power, Math.random() * .8 * power, (Math.random() - .5) * .9 * power], j * 3);
+    pPos.set([at.x + (Math.random() - .5) * .3, at.y + 0.08, at.z + (Math.random() - .5) * .3], j * 3);
+    pVel.set([(Math.random() - .5) * .9 * power, Math.random() * .9 * power + .15, (Math.random() - .5) * .9 * power], j * 3);
+    pCol.set([_pc.r, _pc.g, _pc.b], j * 3);
     pLife[j] = 0.7 + Math.random() * 0.7;
   }
+  pGeo.attributes.color.needsUpdate = true;
+}
+// floating feedback labels: the answer to "what just happened" in <1s
+const floaters = [];
+function floatLabel(text, at, color = '#fdf2d8') {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 96;
+  const g = c.getContext('2d');
+  g.font = 'bold 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(42,20,28,.88)';
+  g.strokeText(text, 160, 48);
+  g.fillStyle = color; g.fillText(text, 160, 48);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  spr.scale.set(1.7, 0.51, 1);
+  spr.position.set(at.x, 1.55, at.z);
+  scene.add(spr);
+  floaters.push({ spr, t: 0 });
 }
 // drifting dust motes in the sunset air
 const moteGeo = new THREE.BufferGeometry();
@@ -547,6 +797,60 @@ const sfx = {
   bell: () => { tone(1175, .8, 'sine', .16); tone(1568, .7, 'sine', .09, null, .05); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .55, 'triangle', .2, null, i * .16)),
 };
+
+// neighbour step preview: brass ring + water cost on each legal
+// neighbouring cell, a faint cross where the road is barred. This
+// previews the price of one step — never which step to take.
+const previewGroup = new THREE.Group(); scene.add(previewGroup);
+const labelTexCache = new Map();
+function costSprite(text, color) {
+  const k = text + color;
+  if (!labelTexCache.has(k)) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.beginPath(); g.arc(64, 64, 46, 0, 7);
+    g.fillStyle = 'rgba(42,20,28,.82)'; g.fill();
+    g.lineWidth = 5; g.strokeStyle = color; g.stroke();
+    g.font = 'bold 52px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fdf2d8'; g.fillText(text, 64, 68);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    labelTexCache.set(k, tex);
+  }
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: labelTexCache.get(k), transparent: true, depthWrite: false }));
+  spr.scale.setScalar(0.42);
+  return spr;
+}
+let legalPreview = [];
+function refreshPreview() {
+  previewGroup.clear(); legalPreview = [];
+  if (mode !== 'play' || state.status === 'won') return;
+  for (const [dir, dx, dy] of [['N', 0, -1], ['S', 0, 1], ['E', 1, 0], ['W', -1, 0]]) {
+    const nx = state.x + dx, ny = state.y + dy;
+    const p = cellToWorld(nx, ny);
+    const probe = move(level, state, dir);
+    if (probe.ok) {
+      const cost = state.water - probe.state.water;
+      const kind = cellKind(level, nx, ny);
+      const label = kind === 'oasis' ? '✦' : String(cost);
+      const color = kind === 'oasis' ? '#3ec8b8' : cost >= 3 ? '#e86a4a' : cost === 2 ? '#e8a13c' : '#d9a83c';
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.042, 6, 24),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: .9 }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(p.x, 0.06, p.z);
+      const spr = costSprite(label, color);
+      spr.scale.setScalar(0.52);
+      spr.position.set(p.x, 0.62, p.z);
+      previewGroup.add(ring, spr);
+      legalPreview.push(dir);
+    } else if (nx >= 0 && nx < W && ny >= 0 && ny < H) {
+      const spr = costSprite('✕', '#8a5a6a');
+      spr.scale.setScalar(0.3);
+      spr.position.set(p.x, 0.4, p.z);
+      spr.material.opacity = 0.55;
+      previewGroup.add(spr);
+    }
+  }
+}
 
 // ---------- game state ----------
 let mode = 'menu'; // menu | play
@@ -634,10 +938,18 @@ function syncHUD() {
   camels[3].visible = !!save.owned.spareCamel;
   for (const c of camels) for (const sack of c.userData.sacks || []) sack.visible = state.load > 0;
   $('hint').textContent = level.hint;
+  const pips = $('water-pips');
+  if (pips) {
+    pips.innerHTML = Array.from({ length: state.capacity }, (_, i) =>
+      `<span class="pip${i < state.water ? ' full' : ''}${state.water <= 2 && i < state.water ? ' low' : ''}"></span>`).join('');
+  }
+  $('hud-water').classList.toggle('low', state.water <= 2);
+  refreshPreview();
   for (const [k, t] of townMeshes) {
     const delivered = state.delivered.includes(k);
     t.userData.saltPile.visible = delivered;
     t.userData.flag.material = delivered ? M.brass : M.terracotta;
+    if (t.userData.ring) t.userData.ring.material = delivered ? M.brass : M.terracotta;
   }
 }
 function placeTrain(instant = false) {
@@ -661,6 +973,8 @@ function startLevel(id) {
 }
 function toMenu() {
   mode = 'menu';
+  previewGroup.clear(); legalPreview = [];
+  previewGroup.clear(); legalPreview = [];
   for (const el of ['hud', 'stagecard', 'yard', 'controls-line']) $(el).classList.add('hidden');
   buildCells(level);
   state = createState(level, ownedOpts()); anim = null; placeTrain(true);
@@ -682,19 +996,27 @@ function tryMove(dir) {
   if (!r.ok) {
     sfx.denial();
     toast(DENIALS[r.reason] || 'No road that way.');
+    floatLabel('✕', from, '#f0a08a');
     if (!save.settings.shake) shakeT = 0.25;
     return;
   }
+  const prevWater = state.water;
   state = r.state;
   const to = cellToWorld(state.x, state.y);
   trainAngle = DIR_ANGLE[dir];
   anim = { from, to, t: 0, angle: trainAngle };
   addFootprints(to, trainAngle);
   const kind = cellKind(level, state.x, state.y);
-  if (kind === 'dune') { sfx.dune(); dust(to, 22, 1.2); } else { sfx.step(); dust(to, 10, 0.7); }
-  if (state.lastEvent === 'oasis') { sfx.oasis(); toast('Oasis — the skins are full again.'); }
+  const spent = prevWater - state.water;
+  if (kind === 'dune') { sfx.dune(); dust(to, 26, 1.3); floatLabel('−' + spent + ' water', to, '#f2c48d'); }
+  else { sfx.step(); dust(to, 12, 0.7); if (spent > 0 && state.lastEvent !== 'oasis') floatLabel('−' + spent, to, '#f3e5c8'); }
+  if (state.lastEvent === 'oasis') {
+    sfx.oasis(); toast('Oasis — the skins are full again.');
+    dust(to, 30, 1.1, 0x3ec8b8); floatLabel('skins full ✦', to, '#9fe8dc');
+  }
   if (state.lastEvent === 'delivered') {
     sfx.deliver();
+    dust(to, 38, 1.4, 0xe8b45a); floatLabel('salt delivered ✦', to, '#ffd9a0');
     const left = level.towns.length - state.delivered.length;
     toast(left ? `Salt delivered. ${left} town${left > 1 ? 's' : ''} still waiting.` : 'Every town salted. Now make the caravanserai gate.');
   }
@@ -719,7 +1041,10 @@ function onWin() {
   save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, level.id + 1));
   persist();
   sfx.win(); sfx.bell();
-  dust(cellToWorld(state.x, state.y), 40, 1.4);
+  dust(cellToWorld(state.x, state.y), 46, 1.5, 0xe8b45a);
+  dust(cellToWorld(state.x, state.y), 26, 1.1, 0xfdf6e0);
+  floatLabel('arrived ✦', cellToWorld(state.x, state.y), '#ffd9a0');
+  refreshPreview();
   $('complete-rank').textContent = rank;
   $('complete-title').textContent = `Route ${level.id} delivered`;
   $('complete-detail').textContent =
@@ -823,7 +1148,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  camera.position.copy(CAM_PLAY).multiplyScalar(camScale()); // snap: no cropped board while lerping
+  camera.position.copy(camPosFor(mode)); camLook.copy(camLookFor(mode)); // snap: no cropped board while lerping
 });
 
 // ---------- main loop ----------
@@ -845,6 +1170,32 @@ function frame(now) {
       });
     });
     for (const t of townMeshes.values()) t.userData.flag.rotation.y = Math.sin(elapsed * 3.2) * 0.35;
+    palmTops.forEach((top, i) => { top.rotation.z = Math.sin(elapsed * 1.1 + i * 1.7) * 0.05; top.rotation.x = Math.cos(elapsed * .9 + i) * 0.04; });
+    for (const puff of smokePuffs) {
+      const ph = (elapsed * .14 + puff.userData.phase) % 1;
+      puff.position.set(puff.userData.baseX + ph * .55, .88 + ph * 1.15, puff.userData.baseZ);
+      puff.scale.setScalar(.7 + ph * 1.5);
+      puff.material.opacity = .3 * (1 - ph);
+    }
+    birds.position.x = -18 + ((elapsed * .55) % 42);
+    birds.position.y = 7.5 + Math.sin(elapsed * .5) * .5;
+    for (const bird of birds.children)
+      for (const pivot of bird.children)
+        pivot.rotation.z = pivot.userData.side * Math.sin(elapsed * 7 + bird.userData.phase) * .55;
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i]; f.t += dt;
+      f.spr.position.y += dt * .75;
+      f.spr.material.opacity = Math.max(0, 1 - f.t / 1.25);
+      const pop = 1 + Math.max(0, .18 - f.t) * 1.4;
+      f.spr.scale.set(1.7 * pop, .51 * pop, 1);
+      if (f.t > 1.25) { scene.remove(f.spr); f.spr.material.map.dispose(); f.spr.material.dispose(); floaters.splice(i, 1); }
+    }
+    previewGroup.children.forEach((m, i) => {
+      if (m.geometry && m.geometry.type === 'TorusGeometry') {
+        const sc = 1 + Math.sin(elapsed * 3.4 + i) * .07;
+        m.scale.set(sc, sc, 1);
+      }
+    });
     for (const pool of oasisMeshes) pool.scale.setScalar(1 + Math.sin(elapsed * 2.1) * 0.03);
     for (const grp of stormMeshes) {
       const closed = stormClosed(level, grp.userData.x, grp.userData.y, state.steps);
@@ -880,18 +1231,19 @@ function frame(now) {
       if (t >= 1) { anim = null; train.position.y = 0; placeTrain(); }
     }
     // menu drift / play framing
-    const target = CAM_PLAY.clone().multiplyScalar(camScale());
+    const target = camPosFor(mode);
     if (mode === 'menu') {
-      target.x += Math.sin(elapsed * 0.11) * 2.4;
-      target.y += Math.sin(elapsed * 0.07) * 0.7;
+      target.x += Math.sin(elapsed * 0.11) * 1.1;
+      target.y += Math.sin(elapsed * 0.07) * 0.45;
     }
     camera.position.lerp(target, 1 - Math.pow(0.0015, dt));
+    camLook.lerp(camLookFor(mode), 1 - Math.pow(0.0015, dt));
     if (shakeT > 0) {
       shakeT -= dt;
       camera.position.x += (Math.random() - .5) * 0.08;
       camera.position.y += (Math.random() - .5) * 0.06;
     }
-    camera.lookAt(CAM_LOOK);
+    camera.lookAt(camLook);
     if (windGain && !save.settings.muted) windGain.gain.value = 0.04 + Math.sin(elapsed * 0.4) * 0.015;
   }
   renderer.render(scene, camera);
@@ -914,6 +1266,7 @@ window.__saltroad = {
     towns: level.towns.length, status: state.status, fares: save.fares,
     load: state.load, capacity: state.capacity, owned: { ...save.owned },
     storm: level.storm ? { atStep: level.storm.atStep, duration: level.storm.duration } : null,
+    preview: [...legalPreview],
   }),
   animating: () => !!anim,
 };

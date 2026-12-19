@@ -16,7 +16,8 @@ far caravanserai.
   a neighbouring cell. Every step drinks **1 water**; a **dune
   drinks 2**.
 - **Rocks and ruins** bar the way. An **oasis** refills the skins to
-  full. There is no route preview — reading the water is the game.
+  full. Brass rings preview the water price of each neighbouring
+  step — never which step to take. Reading the water is the game.
 - Deliver salt to **every marked town**, then reach the
   **caravanserai** gate before the skins run dry. Arriving early
   just earns a head-shake from the keeper.
@@ -31,7 +32,7 @@ far caravanserai.
 - On Routes 7, 9 and 12 a **sandstorm** closes the marked pass for
   a few steps on a schedule the journal counts down.
 
-## Routes (v0.4.0)
+## Routes (v0.5.0)
 
 1. **First Water** — the rock wall forces you south to the oasis (par 14).
 2. **The Dry Shortcut** — two deliveries, opposite corners (par 20).
@@ -68,12 +69,16 @@ route.
   rules, the exact solver, and the three depth systems (cargo load,
   trade economy, sandstorm schedule) defined and unit-tested,
   sealed in the UI until they bind.
-- `game.js` is the scene: sculpted erg in three district lights (sunset, hamada dusk, white-pan dawn), authored camel train
-  with woven saddle blankets and salt sacks, footprint trail, dust,
-  oasis palms, town tents and flags, caravanserai arch, distant
-  mesas, and a caravan-journal UI kit custom-authored for this
-  game. Web Audio synth: wind, soft steps, oasis chime, delivery
-  bells.
+- `game.js` is the scene: sculpted erg in three district lights
+  (sunset, hamada dusk, white-pan dawn) on a timber-and-rug board
+  plinth, layered dune ridges and strata mesas under a star-flecked
+  dusk sky, an authored camel train (bridles, bells, tasselled
+  blankets, salt sacks), footprint trail, coloured dust bursts and
+  floating water-cost labels, neighbour step-price preview, oasis
+  pools with swaying palms, smoking town chimneys, the domed
+  caravanserai, and a caravan-journal UI kit (water pips, brass
+  compass) custom-authored for this game. Web Audio synth: wind,
+  soft steps, oasis chime, delivery bells.
 - Accessibility: reduce-shake and reduce-flashing toggles, volume,
   mute. Progress, ranks and settings persist in `localStorage`.
 

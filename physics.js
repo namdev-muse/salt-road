@@ -1,4 +1,4 @@
-// The Salt Road v0.4.0 — pure deterministic simulation.
+// The Salt Road v0.5.0 — pure deterministic simulation.
 // No DOM, no Three.js, no Math.random. A desert caravan route puzzle:
 // step the camel train cell by cell across an 11x7 erg, spend water
 // on every step (dunes cost double), refill at oases, deliver salt to
@@ -14,7 +14,7 @@
 // sandstorm schedule (marked passes on Routes 7/9/12 close for a
 // telegraphed step window). Routes 1-3 stay unladen teaching roads.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 export const W = 11;
 export const H = 7;
 export const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
