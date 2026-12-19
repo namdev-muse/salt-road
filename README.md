@@ -32,7 +32,7 @@ far caravanserai.
 - On Routes 7, 9 and 12 a **sandstorm** closes the marked pass for
   a few steps on a schedule the journal counts down.
 
-## Routes (v0.5.0)
+## Routes (v1.0.0)
 
 1. **First Water** — the rock wall forces you south to the oasis (par 14).
 2. **The Dry Shortcut** — two deliveries, opposite corners (par 20).

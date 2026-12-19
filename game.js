@@ -1,4 +1,4 @@
-// The Salt Road v0.5.0 — M5 PEAK presentation pass — 3D desert caravan route puzzle.
+// The Salt Road v1.0.0 — release — 3D desert caravan route puzzle.
 // Step the camel train across the erg: water is the budget, dunes
 // drink double, oases refill, every town must receive its salt
 // before the caravanserai. Pure sim lives in physics.js.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, W, H, LEVELS, levelById, cellKind, createState, move,
   rankFor, scoreFor, faresFor, key, PRICES, stormClosed,
-} from './physics.js?v=0.5.0'; // cache-bust: Pages/CDN must not serve a stale sim
+} from './physics.js?v=1.0.0'; // cache-bust: Pages/CDN must not serve a stale sim
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
